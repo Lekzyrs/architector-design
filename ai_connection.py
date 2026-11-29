@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError, URLError
+from localization import language
 import block_contracts as bc
 import project_store as ps
 
@@ -61,6 +62,8 @@ class Compatible:
                 if not isinstance(result,dict): raise ValueError()
                 return result
         except HTTPError as e:
+            if language.get() == 'en':
+                raise bc.ContractError(f'The model API returned HTTP {e.code}. Check the URL, model, key and tool support. The request was not retried.', 502) from None
             raise bc.ContractError(f'API модели вернул HTTP {e.code}. Проверьте адрес, модель, ключ и поддержку вызова инструментов. Автоматического повтора нет.',502) from None
         except (URLError,TimeoutError,OSError):
             raise bc.ContractError('Не удалось связаться с API модели. Проверьте адрес и запущена ли локальная модель.',502) from None

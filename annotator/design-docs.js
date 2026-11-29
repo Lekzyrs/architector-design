@@ -9,7 +9,7 @@
     location.replace(legacy);
     return;
   }
-  const fields = [['problem','Проблема и текущий процесс'],['target','Цели, таргет и антицели'],['metric_validation','Метрики'],['dataset','Датасет'],['validation','Валидация'],['model_training','Решение, альтернативы и обучение']];
+  const fields = [['problem',uiText('Проблема и текущий процесс')],['target',uiText('Цели, таргет и антицели')],['metric_validation',uiText('Метрики')],['dataset',uiText('Датасет')],['validation',uiText('Валидация')],['model_training',uiText('Решение, альтернативы и обучение')]];
   const query=new URLSearchParams(location.search),project=query.get('project');
   if(/^[a-f0-9-]{36}$/.test(project||''))$('back-schema').href+='?project='+encodeURIComponent(project);
   let account=null,doc=null,release=null,dirty=false,conflicted=false,blocked=false,saving=null,working=false,mode='mine',preview=null;
@@ -19,8 +19,8 @@
   function error(text='',target='editor-error'){const e=$(target);e.textContent=text;e.hidden=!text;if(text&&!e.closest('[hidden]')){e.tabIndex=-1;e.focus({preventScroll:true});e.scrollIntoView({block:'nearest'});}}
   async function api(action,body={},community=false){
     if (['compose','review','task-sources'].includes(action)) body = {...window.designFlow.aiScope(), ...body};
-    let r;try{r=await fetch('/api/'+(community === true ? 'community/' : typeof community === 'string' ? community + '/' : 'design-documents/')+action,{method:'POST',headers:{'Content-Type':'application/json','X-Architect-Request':'1',...(account?{'X-Architect-Account':account.id}:{})},body:JSON.stringify(body)});}catch{throw Error('Не удалось связаться с сервером. Повторите попытку; введённый текст сохранён в редакторе.');}
-    const data=await r.json();if(!r.ok){const e=Error(data.error||'Не удалось выполнить запрос.');e.status=r.status;throw e;}return data;
+    let r;try{r=await fetch('/api/'+(community === true ? 'community/' : typeof community === 'string' ? community + '/' : 'design-documents/')+action,{method:'POST',headers:{'Content-Type':'application/json','X-Architect-Request':'1','X-Architect-Language':uiLanguage,...(account?{'X-Architect-Account':account.id}:{})},body:JSON.stringify(body)});}catch{throw Error(uiText('Не удалось связаться с сервером. Повторите попытку; введённый текст сохранён в редакторе.'));}
+    const data=await r.json();if(!r.ok){const e=Error(data.error||uiText('Не удалось выполнить запрос.'));e.status=r.status;throw e;}return data;
   }
   window.setupMethodEditor({
     first:'compose',
@@ -33,8 +33,8 @@
   }
   function value(){return {task_links:assistant.taskLinks(),sources:assistant.sources(),title:$('title').value,sections:Object.fromEntries(fields.map(([k])=>[k,$('section-'+k).value]))};}
   function same(a,b){return JSON.stringify(a.task_links||{})===JSON.stringify(b.task_links||{})&&JSON.stringify(a.sources||{})===JSON.stringify(b.sources||{})&&a.title===b.title&&fields.every(([k])=>a.sections[k]===b.sections[k]);}
-  function controls(){ $('compose-doc').disabled=!!saving||conflicted||blocked;$('save').disabled=(!dirty&&!!doc?.revision)||!!saving||conflicted||blocked;$('conflict').hidden=!conflicted;$('save-status').textContent=doc?(saving?'Сохранение…':dirty?'Есть несохранённые изменения':doc.revision?'Все изменения сохранены':'Новый документ · ещё не сохранён'):''; }
-  function cache(){if(!doc||release)return;try{if(dirty)localStorage.setItem(draftKey(),JSON.stringify({...value(),revision:doc.revision,initial_task_title:doc.title}));else localStorage.removeItem(draftKey());}catch{error('Браузер не сохранил резервную копию. Сохраните документ на сервер перед закрытием.');}}
+  function controls(){ $('compose-doc').disabled=!!saving||conflicted||blocked;$('save').disabled=(!dirty&&!!doc?.revision)||!!saving||conflicted||blocked;$('conflict').hidden=!conflicted;$('save-status').textContent=doc?(saving?uiText('Сохранение…'):dirty?uiText('Есть несохранённые изменения'):doc.revision?uiText('Все изменения сохранены'):uiText('Новый документ · ещё не сохранён')):''; }
+  function cache(){if(!doc||release)return;try{if(dirty)localStorage.setItem(draftKey(),JSON.stringify({...value(),revision:doc.revision,initial_task_title:doc.title}));else localStorage.removeItem(draftKey());}catch{error(uiText('Браузер не сохранил резервную копию. Сохраните документ на сервер перед закрытием.'));}}
   function changed() {
     for (const key of ['dataset', 'metric_validation', 'validation']) {
       const insert = $(key + '-insert');
@@ -47,16 +47,16 @@
     controls();
   }
   const datasetOutline = [
-    ['ETL', 'Что означает один пример? Из каких источников, за какой период и по каким ключам собирается выборка? Где и в каком формате она хранится, как часто обновляется?'],
-    ['Фильтрация', 'Какие примеры включаем или исключаем? Как обрабатываем пропуски, дубли, шум и редкие случаи? Что проверяем вручную?'],
-    ['Генерация признаков', 'Из каких исходных полей и метаданных вычисляем признаки или эмбеддинги? Какие преобразования и окна используем? Что известно на момент прогноза?'],
-    ['Разметка', 'Какая метка нужна и откуда она берётся? Если её ставит человек, как описаны классы, спорные примеры и проверка качества?']
+    ['ETL', uiText('Что означает один пример? Из каких источников, за какой период и по каким ключам собирается выборка? Где и в каком формате она хранится, как часто обновляется?')],
+    [uiText('Фильтрация'), uiText('Какие примеры включаем или исключаем? Как обрабатываем пропуски, дубли, шум и редкие случаи? Что проверяем вручную?')],
+    [uiText('Генерация признаков'), uiText('Из каких исходных полей и метаданных вычисляем признаки или эмбеддинги? Какие преобразования и окна используем? Что известно на момент прогноза?')],
+    [uiText('Разметка'), uiText('Какая метка нужна и откуда она берётся? Если её ставит человек, как описаны классы, спорные примеры и проверка качества?')]
   ];
   const validationOutline = [
-    ['Сценарий применения', 'Кому и когда выдаём прогноз? Что известно к этому моменту и когда появится метка? Что будет новым для модели: период, клиент или объект?'],
-    ['Разбиение и защита от утечек', 'По какой единице делим данные? Где могут пересечься пользователи, дубли или близкие примеры? Для прогноза во времени укажите горизонт, задержку данных и нужный зазор.'],
-    ['Выбор модели и финальная проверка', 'Где выбираем признаки, порог и гиперпараметры? Какие данные оставляем для независимой оценки? Сравните модель с базовым решением на одних примерах и укажите, как оцените неопределённость разницы.'],
-    ['Обновление выборок', 'Куда попадут новые наблюдения? Когда сдвигаем окно, сохраняем доли или используем фиксированный эталонный набор? Как воспроизведём сравнение версий?']
+    [uiText('Сценарий применения'), uiText('Кому и когда выдаём прогноз? Что известно к этому моменту и когда появится метка? Что будет новым для модели: период, клиент или объект?')],
+    [uiText('Разбиение и защита от утечек'), uiText('По какой единице делим данные? Где могут пересечься пользователи, дубли или близкие примеры? Для прогноза во времени укажите горизонт, задержку данных и нужный зазор.')],
+    [uiText('Выбор модели и финальная проверка'), uiText('Где выбираем признаки, порог и гиперпараметры? Какие данные оставляем для независимой оценки? Сравните модель с базовым решением на одних примерах и укажите, как оцените неопределённость разницы.')],
+    [uiText('Обновление выборок'), uiText('Куда попадут новые наблюдения? Когда сдвигаем окно, сохраняем доли или используем фиксированный эталонный набор? Как воспроизведём сравнение версий?')]
   ];
   function guideList(items) {
     const list = document.createElement('dl');
@@ -77,7 +77,7 @@
     return guide;
   }
   function structureButton(input, outline) {
-    const insert = node('button', 'Вставить структуру');
+    const insert = node('button', uiText('Вставить структуру'));
     insert.type = 'button';
     insert.id = input.id.replace('section-', '') + '-insert';
     insert.hidden = !!input.value.trim();
@@ -91,15 +91,15 @@
   }
   function metricsGuide(input) {
     const help = node('details', '', 'metrics-guide');
-    help.append(node('summary', 'Памятка — функция потерь, офлайн- и онлайн-метрики'));
+    help.append(node('summary', uiText('Памятка — функция потерь, офлайн- и онлайн-метрики')));
     const list = document.createElement('dl');
     const items = [
-      ['Функция потерь', 'Что модель минимизирует при обучении? Укажите функцию, причину выбора и веса ошибок. Учтите, одинаково ли стоят недооценка и переоценка. Например, в прогнозе спроса квантильная функция потерь позволяет учитывать разную цену дефицита и избытка.'],
-      ['Офлайн-метрики', 'Как сравниваем модели до внедрения? Укажите метрику, отложенную выборку, базовую модель и важные срезы. Проверьте влияние баланса классов и устойчивость результатов. Например, качество поиска можно оценить по NDCG или MRR на размеченных запросах.'],
-      ['Онлайн-метрики', 'Как измеряем эффект работающей системы для пользователей и бизнеса? Укажите основной показатель, контрольный вариант, окно наблюдения и способ проверки эффекта, например A/B-тест. Запишите показатели, ухудшение которых недопустимо. Для поиска это могут быть покупки, выручка и поведение пользователей.']
+      [uiText('Функция потерь'), uiText('Что модель минимизирует при обучении? Укажите функцию, причину выбора и веса ошибок. Учтите, одинаково ли стоят недооценка и переоценка. Например, в прогнозе спроса квантильная функция потерь позволяет учитывать разную цену дефицита и избытка.')],
+      [uiText('Офлайн-метрики'), uiText('Как сравниваем модели до внедрения? Укажите метрику, отложенную выборку, базовую модель и важные срезы. Проверьте влияние баланса классов и устойчивость результатов. Например, качество поиска можно оценить по NDCG или MRR на размеченных запросах.')],
+      [uiText('Онлайн-метрики'), uiText('Как измеряем эффект работающей системы для пользователей и бизнеса? Укажите основной показатель, контрольный вариант, окно наблюдения и способ проверки эффекта, например A/B-тест. Запишите показатели, ухудшение которых недопустимо. Для поиска это могут быть покупки, выручка и поведение пользователей.')]
     ];
     for (const [heading, text] of items) list.append(node('dt', heading), node('dd', text));
-    help.append(list, node('p', 'Для каждой метрики задайте определение или формулу, единицу измерения и направление улучшения. Объясните связь с бизнес-целью и способ её проверки. Рост кликов может сопровождаться отсутствием роста покупок — проверку этой гипотезы стоит зафиксировать в документе.'));
+    help.append(list, node('p', uiText('Для каждой метрики задайте определение или формулу, единицу измерения и направление улучшения. Объясните связь с бизнес-целью и способ её проверки. Рост кликов может сопровождаться отсутствием роста покупок — проверку этой гипотезы стоит зафиксировать в документе.')));
     const guide = node('div', '', 'dataset-guide');
     guide.append(help, structureButton(input, items));
     return guide;
@@ -134,10 +134,10 @@
       const done = !!String(read(link.dataset.key) || '').trim();
       filled += done;
       link.classList.toggle('filled', done);
-      link.lastChild.textContent = done ? ', заполнено' : ', пусто';
+      link.lastChild.textContent = done ? uiText(', заполнено') : uiText(', пусто');
     }
     const count = $('doc-outline').querySelector('.outline-count');
-    if (count) count.textContent = 'Заполнено: ' + filled + ' из ' + links.length;
+    if (count) count.textContent = uiText('Заполнено: ') + filled + uiText(' из ') + links.length;
   }
   function refreshSectionViews() {
     for (const view of sectionViews.values()) view.refresh();
@@ -162,7 +162,7 @@
     const editor = new toastui.Editor({
       el: host, initialValue: input.value, initialEditType: 'wysiwyg',
       hideModeSwitch: true, height: 'auto', minHeight: '240px',
-      language: 'ru-RU', usageStatistics: false, autofocus: false,
+      language: uiLanguage === 'en' ? 'en-US' : 'ru-RU', usageStatistics: false, autofocus: false,
       toolbarItems: [['heading', 'bold', 'italic', 'strike'], ['quote', 'ul', 'ol', 'task'],
         ['table', 'link'], ['code', 'codeblock']],
       customHTMLSanitizer: sanitizeEditorHTML,
@@ -230,16 +230,16 @@
         section.append(title);
         if (key === 'metric_validation') section.append(metricsGuide(input));
         if (key === 'dataset') {
-          input.placeholder = 'ETL · Фильтрация · Генерация признаков · Разметка';
-          section.append(outlineGuide(input, 'Что описать в каждом подразделе', datasetOutline));
+          input.placeholder = uiText('ETL · Фильтрация · Генерация признаков · Разметка');
+          section.append(outlineGuide(input, uiText('Что описать в каждом подразделе'), datasetOutline));
         }
         if (key === 'validation') {
-          section.append(outlineGuide(input, 'Памятка — как выбрать схему валидации', validationOutline));
+          section.append(outlineGuide(input, uiText('Памятка — как выбрать схему валидации'), validationOutline));
         }
         section.append(...sectionEditor(input, key));
         title.onclick = () => sectionViews.get(key).editor.focus();
       } else {
-        section.append(node('h3', (index + 1) + '. ' + label), window.ChatMarkdown(data[key] || 'Не заполнено'));
+        section.append(node('h3', (index + 1) + '. ' + label), window.ChatMarkdown(data[key] || uiText('Не заполнено')));
       }
       parent.append(section);
     });
@@ -259,23 +259,23 @@
   }
   async function save(){
     if(saving)return saving;if(!dirty&&doc.revision)return true;if(conflicted||blocked)return false;
-    const sent=value();if(!sent.title.trim()){error('Введите название документа.');$('title').focus();return false;}
+    const sent=value();if(!sent.title.trim()){error(uiText('Введите название документа.'));$('title').focus();return false;}
     saving=(async()=>{try{
       const initial = doc.revision ? {} : {initial_task_links:doc.task_links || {}, initial_task_title:doc.title};
       const result = await api(doc.revision?'save':'create', {id:doc.id, revision:doc.revision, ...initial, ...sent});
       doc = result.document;
       if ($('title').value === sent.title) $('title').value = doc.title;
-      document.title = doc.title + ' · Дизайн-документ';
+      document.title = doc.title + uiText(' · Дизайн-документ');
       if (JSON.stringify(assistant.taskLinks()) === JSON.stringify(sent.task_links) &&
           JSON.stringify(sent.task_links) !== JSON.stringify(doc.task_links)) assistant.load(assistant.sources(), doc.task_links);
-      syncSteps(assistant.taskLinks());updateURL({id:doc.id});dirty=!same(value(),doc);cache();error();message('Документ сохранён.');return true;}
-      catch(e){if(e.status===409&&e.message.includes('другой вкладке'))conflicted=true;else if(e.status===401||e.status===404||e.status===409)blocked=true;error(e.message);return false;}
+      syncSteps(assistant.taskLinks());updateURL({id:doc.id});dirty=!same(value(),doc);cache();error();message(uiText('Документ сохранён.'));return true;}
+      catch(e){if(e.status===409&&e.message.includes(uiText('другой вкладке')))conflicted=true;else if(e.status===401||e.status===404||e.status===409)blocked=true;error(e.message);return false;}
       finally{saving=null;controls();}})();controls();return saving;
   }
   async function leaveEditor(){
     if(saving){await saving;return false;}
     if(!doc||release||!dirty)return true;
-    if(!confirm('Выйти без сохранения? Несохранённые изменения будут потеряны. Чтобы сохранить текст, нажмите «Отмена», затем «Сохранить».'))return false;
+    if(!confirm(uiText('Выйти без сохранения? Несохранённые изменения будут потеряны. Чтобы сохранить текст, нажмите «Отмена», затем «Сохранить».')))return false;
     return true;
   }
   function discardDraft(){if(doc){try{localStorage.removeItem(draftKey());}catch{}}dirty=false;}
@@ -291,7 +291,7 @@
         }
       }
       if(typeof draft?.sections?.data_features === 'string') {
-        const addition='Генерация признаков (из прежнего раздела)\n'+draft.sections.data_features;
+        const addition=uiText('Генерация признаков (из прежнего раздела)\n')+draft.sections.data_features;
         if(draft.sections.data_features.trim() && !draft.sections.dataset.includes(addition))
           draft.sections.dataset=(draft.sections.dataset+'\n\n'+addition).replace(/^\n+/, '');
         delete draft.sections.data_features;
@@ -305,14 +305,14 @@
         }
       }
       if(draft&&typeof draft.title==='string'&&fields.every(([k])=>typeof draft.sections?.[k]==='string')){
-      if(same(draft,document))localStorage.removeItem(draftKey());else{content=draft;dirty=true;conflicted=draft.revision!==document.revision;message('Восстановлены несохранённые изменения из этого браузера.');}
-    }}catch{error('Не удалось прочитать локальный черновик.');}}
-    window.document.title = content.title + ' · Дизайн-документ';
+      if(same(draft,document))localStorage.removeItem(draftKey());else{content=draft;dirty=true;conflicted=draft.revision!==document.revision;message(uiText('Восстановлены несохранённые изменения из этого браузера.'));}
+    }}catch{error(uiText('Не удалось прочитать локальный черновик.'));}}
+    window.document.title = content.title + uiText(' · Дизайн-документ');
     $('design-flow').hidden=false;
     $('auth').hidden=true;$('list').hidden=true;$('editor').hidden=false;$('title-label').hidden=false;$('title').hidden=false;$('title').value=content.title;$('read-title').hidden=true;
     $('save').hidden=false;$('download-pdf').hidden=false;$('copy').hidden=true;$('publication-info').hidden=!doc.source_release;
-    $('publication-info').textContent=doc.source_release?'Личная копия публикации. Ваши изменения не затрагивают оригинал.':'';
-    renderSections($('sections'),content.sections,true);$('doc-assist').hidden=false;syncSteps(content.task_links || {});assistant.load(content.sources,content.task_links);updateURL(doc.revision?{id:doc.id}:{new:doc.id});$('back-list').textContent='← К задачам';controls();window.scrollTo(0,0);
+    $('publication-info').textContent=doc.source_release?uiText('Личная копия публикации. Ваши изменения не затрагивают оригинал.'):'';
+    renderSections($('sections'),content.sections,true);$('doc-assist').hidden=false;syncSteps(content.task_links || {});assistant.load(content.sources,content.task_links);updateURL(doc.revision?{id:doc.id}:{new:doc.id});$('back-list').textContent=uiText('← К задачам');controls();window.scrollTo(0,0);
   }
   async function open(id){const result=await api('get',{id});openEditor(result.document);}
   function retryId(kind){const k='architect.design-pending.'+account.id+'.'+kind;let id;try{id=sessionStorage.getItem(k);}catch{}id ||= crypto.randomUUID();try{sessionStorage.setItem(k,id);}catch{}return {id,clear(){try{sessionStorage.removeItem(k);}catch{}}};}
@@ -322,21 +322,21 @@
     if (!task.draft) return open(task.id);
     id = task.id;
     const {title, links} = task;
-    openEditor({id,task_links:links,title:title || 'Новый дизайн-документ',sections:Object.fromEntries(fields.map(([k])=>[k,''])),revision:0});
+    openEditor({id,task_links:links,title:title || uiText('Новый дизайн-документ'),sections:Object.fromEntries(fields.map(([k])=>[k,''])),revision:0});
     if (!title) { $('title').focus(); $('title').select(); }
   }
-  const pluralRules = new Intl.PluralRules('ru');
+  const pluralRules = new Intl.PluralRules(uiLanguage);
   function quantity(count, one, few, many) {
     return count + ' ' + ({one, few}[pluralRules.select(count)] || many);
   }
 
-  const stageLabels = {problems:'Проблемы', solutions:'Решения', metrics:'Метрики', document:'Документ'};
+  const stageLabels = {problems:uiText('Проблемы'), solutions:uiText('Решения'), metrics:uiText('Метрики'), document:uiText('Документ')};
 
   function taskTable(rows) {
     const table = node('table', '', 'task-table');
-    table.setAttribute('aria-label', 'Задачи');
+    table.setAttribute('aria-label', uiText('Задачи'));
     const header = table.createTHead().insertRow();
-    for (const label of ['Задача', ...Object.values(stageLabels), 'Действия']) {
+    for (const label of [uiText('Задача'), ...Object.values(stageLabels), uiText('Действия')]) {
       const cell = node('th', label);
       cell.scope = 'col';
       header.append(cell);
@@ -367,19 +367,19 @@
     menu.name = 'task-actions';
     const toggle = node('summary', '⋯');
     toggle.dataset.taskId = context.doc;
-    toggle.setAttribute('aria-label', 'Действия с задачей «' + row.title + '»');
+    toggle.setAttribute('aria-label', uiText('Действия с задачей «') + row.title + '»');
     const actions = node('div', '', 'task-row-actions');
     menu.append(toggle, actions);
     actionCell.append(menu);
-    const rename = node('button', 'Переименовать');
-    rename.setAttribute('aria-label', 'Переименовать задачу «' + row.title + '»');
+    const rename = node('button', uiText('Переименовать'));
+    rename.setAttribute('aria-label', uiText('Переименовать задачу «') + row.title + '»');
     rename.onclick = () => {
       menu.open = false;
       toggle.focus();
       showNameDialog(row);
     };
-    const remove = node('button', 'Удалить', 'delete-document');
-    const label = (row.id ? 'Удалить документ «' : 'Удалить задачу «') + row.title + '»';
+    const remove = node('button', uiText('Удалить'), 'delete-document');
+    const label = (row.id ? uiText('Удалить документ «') : uiText('Удалить задачу «')) + row.title + '»';
     remove.setAttribute('aria-label', label);
     remove.onclick = () => task(async () => {
       remove.disabled = true;
@@ -400,20 +400,20 @@
           }
         } catch {}
         await list();
-        message(row.id ? 'Документ удалён.' : 'Задача удалена.');
+        message(row.id ? uiText('Документ удалён.') : uiText('Задача удалена.'));
         const links = shownTitles();
         (links[Math.min(index, links.length - 1)] || $('create')).focus();
       } finally { remove.disabled = false; }
     });
     if (row.shared) {
-      const separate = node('button', 'Отделить общие деревья');
-      separate.title = 'Создать независимые копии деревьев и кейсов для этой задачи';
+      const separate = node('button', uiText('Отделить общие деревья'));
+      separate.title = uiText('Создать независимые копии деревьев и кейсов для этой задачи');
       separate.onclick = () => task(async () => {
         separate.disabled = true;
         try {
           await api('separate-shared', {id:context.doc});
           await list();
-          message('Деревья этой задачи теперь независимы.');
+          message(uiText('Деревья этой задачи теперь независимы.'));
           $('documents').querySelector(`[data-task-id="${context.doc}"]`)?.focus();
         } finally { separate.disabled = false; }
       });
@@ -446,12 +446,12 @@
       item.append(cell);
     }
 
-    addStep('problems', problem?.questions ? problem.answered + ' из ' + quantity(problem.questions, 'ответа', 'ответов', 'ответов') :
-      row.missing_problem ? 'дерево недоступно' : 'нет вопросов', problem?.questions && {value:problem.answered, total:problem.questions});
-    addStep('solutions', problem?.cases ? quantity(problem.cases, 'кейс', 'кейса', 'кейсов') : 'нет кейсов');
-    addStep('metrics', metric ? quantity(metric.count, 'показатель', 'показателя', 'показателей') :
-      row.missing_metric ? 'дерево недоступно' : 'не выбраны');
-    addStep('document', row.id ? row.filled + ' из ' + quantity(fields.length, 'раздела', 'разделов', 'разделов') : 'не создан',
+    addStep('problems', problem?.questions ? problem.answered + uiText(' из ') + quantity(problem.questions, uiText('ответа'), uiText('ответов'), uiText('ответов')) :
+      row.missing_problem ? uiText('дерево недоступно') : uiText('нет вопросов'), problem?.questions && {value:problem.answered, total:problem.questions});
+    addStep('solutions', problem?.cases ? quantity(problem.cases, uiText('кейс'), uiText('кейса'), uiText('кейсов')) : uiText('нет кейсов'));
+    addStep('metrics', metric ? quantity(metric.count, uiText('показатель'), uiText('показателя'), uiText('показателей')) :
+      row.missing_metric ? uiText('дерево недоступно') : uiText('не выбраны'));
+    addStep('document', row.id ? row.filled + uiText(' из ') + quantity(fields.length, uiText('раздела'), uiText('разделов'), uiText('разделов')) : uiText('не создан'),
       row.id && {value:row.filled, total:fields.length});
     item.append(actionCell);
     return item;
@@ -470,7 +470,7 @@
     const table = $('documents').querySelector('.task-table');
     if (table) table.hidden = !found;
     $('task-filter-empty').hidden = !rows.length || found > 0;
-    $('task-filter-empty').textContent = rows.length && !found ? 'По запросу «' + typed + '» задач нет.' : '';
+    $('task-filter-empty').textContent = rows.length && !found ? uiText('По запросу «') + typed + uiText('» задач нет.') : '';
   }
   $('task-filter').addEventListener('input', filterTasks);
 
@@ -506,34 +506,34 @@
     $('design-flow').hidden=true;
     $('mine').setAttribute('aria-current',mine?'page':'false');$('catalog').setAttribute('aria-current',mine?'false':'page');
     updateURL({view:mode});
-    document.title = 'Задачи · Архитектор';
+    document.title = uiText('Задачи · Архитектор');
     const documents = $('documents');
     documents.replaceChildren();
     if (mine) {
       const rows = [...result.documents, ...result.unlinked].map(taskRow);
       if (rows.length) documents.append(taskTable(rows.sort(byActivity)));
-      else documents.append(node('p', 'Задач пока нет.', 'muted'));
+      else documents.append(node('p', uiText('Задач пока нет.'), 'muted'));
     } else {
       for (const row of result.releases) {
         const button = node('button', '', 'document-row');
-        button.append(node('strong', row.name), node('small', '@' + row.username + ' · версия ' + row.number));
+        button.append(node('strong', row.name), node('small', '@' + row.username + uiText(' · версия ') + row.number));
         button.onclick = () => task(() => openRelease(row.id));
         documents.append(button);
       }
-      if (!result.releases.length) documents.append(node('p', $('search').value ? 'По этому запросу документов нет.' :
-        'В сообществе пока нет опубликованных дизайн-документов.', 'muted'));
+      if (!result.releases.length) documents.append(node('p', $('search').value ? uiText('По этому запросу документов нет.') :
+        uiText('В сообществе пока нет опубликованных дизайн-документов.'), 'muted'));
     }
     filterTasks();
     window.scrollTo(0,0);
   }
   async function openRelease(id){
-    const result=await api('release',{release_id:id},true);if(result.kind!=='design_document')throw Error('Это не публикация дизайн-документа.');
+    const result=await api('release',{release_id:id},true);if(result.kind!=='design_document')throw Error(uiText('Это не публикация дизайн-документа.'));
     release=result;doc=null;dirty=false;conflicted=false;blocked=false;error();message();
-    window.document.title = 'Дизайн-документ · Архитектор';
+    window.document.title = uiText('Дизайн-документ · Архитектор');
     $('design-flow').hidden=false;
     $('auth').hidden=true;$('list').hidden=true;$('editor').hidden=false;$('title-label').hidden=true;$('title').hidden=true;$('read-title').hidden=false;$('read-title').textContent=result.name;
-    $('save').hidden=true;$('download-pdf').hidden=true;$('copy').hidden=false;$('publication-info').hidden=false;$('publication-info').textContent=`@${result.username} · версия ${result.number} · Опубликованный документ`;
-    $('doc-assist').hidden=true;renderSections($('sections'),result.package.sections,false);updateURL({release:id});$('back-list').textContent='← Каталог сообщества';controls();window.scrollTo(0,0);
+    $('save').hidden=true;$('download-pdf').hidden=true;$('copy').hidden=false;$('publication-info').hidden=false;$('publication-info').textContent=uiText("@{0} · версия {1} · Опубликованный документ", result.username, result.number);
+    $('doc-assist').hidden=true;renderSections($('sections'),result.package.sections,false);updateURL({release:id});$('back-list').textContent=uiText('← Каталог сообщества');controls();window.scrollTo(0,0);
   }
   $('title').addEventListener('input',changed);
   $('save').onclick=()=>task(save);
@@ -541,8 +541,8 @@
   function showNameDialog(row) {
     namingRow = row;
     namingId = row ? row.id || row.draft_id : crypto.randomUUID();
-    $('create-task-heading').textContent = row ? 'Переименовать задачу' : 'Создать задачу';
-    $('submit-task').textContent = row ? 'Сохранить' : 'Создать';
+    $('create-task-heading').textContent = row ? uiText('Переименовать задачу') : uiText('Создать задачу');
+    $('submit-task').textContent = row ? uiText('Сохранить') : uiText('Создать');
     $('create-task-form').reset();
     $('task-name').setCustomValidity('');
     $('create-task-error').hidden = true;
@@ -560,7 +560,7 @@
     const input = $('task-name');
     const title = input.value.trim();
     if (!title) {
-      input.setCustomValidity('Введите название задачи.');
+      input.setCustomValidity(uiText('Введите название задачи.'));
       input.reportValidity();
       return;
     }
@@ -573,7 +573,7 @@
         $('create-task-dialog').close();
         // A renamed task can drop out of the current search: return to the search field then.
         ($('documents').querySelector(`.task-row:not([hidden]) summary[data-task-id="${namingId}"]`) || $('task-filter')).focus();
-        message('Название сохранено.');
+        message(uiText('Название сохранено.'));
       } else {
         await api('create-task', {id:namingId, title});
         location.assign(window.designFlow.url('problems', {doc:namingId, draft:true}));
@@ -588,9 +588,9 @@
   $('mine').onclick=()=>task(()=>list('mine'));$('catalog').onclick=()=>task(()=>list('catalog'));
   $('search-form').onsubmit=e=>{e.preventDefault();task(()=>list('catalog'));};$('back-list').onclick=()=>task(()=>list(release?'catalog':'mine'));
   $('back-schema').onclick=e=>{if(!doc||(!dirty&&!saving))return;e.preventDefault();task(async()=>{if(await leaveEditor()){discardDraft();location.href=$('back-schema').href;}});};
-  $('copy').onclick=()=>task(async()=>{const attempt=retryId('copy.'+release.id),r=await api('copy',{id:attempt.id,release_id:release.id});attempt.clear();openEditor(r.document);message('Документ сохранён в списке задач.');});
-  $('save-separate').onclick=()=>task(async()=>{const attempt=retryId('separate.'+doc.id),oldKey=draftKey();const r=await api('duplicate',{id:attempt.id,original_id:doc.id,...value()});try{localStorage.removeItem(oldKey);}catch{}attempt.clear();openEditor(r.document,false);message('Ваш вариант сохранён отдельным документом.');});
-  $('reload-saved').onclick=()=>task(async()=>{if(!confirm('Загрузить сохранённую версию? Несохранённый текст в этой вкладке будет заменён.'))return;const r=await api('get',{id:doc.id});try{localStorage.removeItem(draftKey());}catch{}openEditor(r.document,false);});
+  $('copy').onclick=()=>task(async()=>{const attempt=retryId('copy.'+release.id),r=await api('copy',{id:attempt.id,release_id:release.id});attempt.clear();openEditor(r.document);message(uiText('Документ сохранён в списке задач.'));});
+  $('save-separate').onclick=()=>task(async()=>{const attempt=retryId('separate.'+doc.id),oldKey=draftKey();const r=await api('duplicate',{id:attempt.id,original_id:doc.id,...value()});try{localStorage.removeItem(oldKey);}catch{}attempt.clear();openEditor(r.document,false);message(uiText('Ваш вариант сохранён отдельным документом.'));});
+  $('reload-saved').onclick=()=>task(async()=>{if(!confirm(uiText('Загрузить сохранённую версию? Несохранённый текст в этой вкладке будет заменён.')))return;const r=await api('get',{id:doc.id});try{localStorage.removeItem(draftKey());}catch{}openEditor(r.document,false);});
   $('download-pdf').onclick = async () => {
     const button = $('download-pdf');
     const data = value();
@@ -600,23 +600,23 @@
     }));
     const currentId = doc.id;
     button.disabled = true;
-    button.textContent = 'Подготовка PDF…';
+    button.textContent = uiText('Подготовка PDF…');
     try {
       const {downloadDocument} = await import('/document-pdf.js');
-      await downloadDocument(data.title.trim() || 'Дизайн-документ', sections);
+      await downloadDocument(data.title.trim() || uiText('Дизайн-документ'), sections);
     } catch {
-      if (doc?.id === currentId) error('Не удалось скачать PDF. Повторите попытку.');
+      if (doc?.id === currentId) error(uiText('Не удалось скачать PDF. Повторите попытку.'));
     } finally {
       button.disabled = false;
-      button.textContent = 'Скачать PDF';
+      button.textContent = uiText('Скачать PDF');
     }
   };
   const closePreview=()=>{if(!$('publish-confirm').disabled)$('publish-dialog').close();};$('preview-close').onclick=closePreview;$('publish-cancel').onclick=closePreview;
   $('publish-dialog').addEventListener('cancel',e=>{if($('publish-confirm').disabled)e.preventDefault();});
-  $('publish-confirm').onclick=async()=>{const button=$('publish-confirm');if(button.disabled)return;button.disabled=true;error('','publish-error');try{const r=await api('publish',{id:doc.id,revision:preview.revision,digest:preview.digest});$('publish-dialog').close();await openRelease(r.release_id);message('Документ опубликован в каталоге сообщества.');}catch(e){error(e.message,$('publish-dialog').open?'publish-error':'editor-error');}finally{button.disabled=false;}};
+  $('publish-confirm').onclick=async()=>{const button=$('publish-confirm');if(button.disabled)return;button.disabled=true;error('','publish-error');try{const r=await api('publish',{id:doc.id,revision:preview.revision,digest:preview.digest});$('publish-dialog').close();await openRelease(r.release_id);message(uiText('Документ опубликован в каталоге сообщества.'));}catch(e){error(e.message,$('publish-dialog').open?'publish-error':'editor-error');}finally{button.disabled=false;}};
   window.addEventListener('beforeunload',e=>{if(dirty){cache();e.preventDefault();e.returnValue='';}});
   document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&doc){e.preventDefault();task(save);}});
-  async function start(){const session=await api('session',{},true);account=session.user;$('register').hidden=session.registration_open===false||!session.enabled;if(!account){$('auth').hidden=false;return;}$('account').textContent='На этом компьютере';
+  async function start(){const session=await api('session',{},true);account=session.user;$('register').hidden=session.registration_open===false||!session.enabled;if(!account){$('auth').hidden=false;return;}$('account').textContent=uiText('На этом компьютере');
     if(query.has('release'))await openRelease(query.get('release'));else if(query.has('id')){await open(query.get('doc') || query.get('id'));}else if(query.has('new')){
       const links = {};
       for (const [param,key] of [['tree','tree_id'],['metric','metric_tree_id']]) {
@@ -636,6 +636,6 @@
   window.addEventListener('pageshow', event => {
     if (event.persisted && account && mode === 'mine' && !$('list').hidden) task(() => list('mine'));
   });
-  start().catch(e=>{message(e.message);if(account){$('list').hidden=false;$('documents').append(node('p','Можно открыть свои документы или создать новый.','muted'));}});
+  start().catch(e=>{message(e.message);if(account){$('list').hidden=false;$('documents').append(node('p',uiText('Можно открыть свои документы или создать новый.'),'muted'));}});
 })();
 

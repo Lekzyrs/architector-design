@@ -2,18 +2,18 @@
 
 window.problemSpace = function (changed, suggest, metrics = false) {
   const $ = id => document.getElementById(id);
-  const levels = ['Общий вопрос', 'Уточнение задачи', 'Технический вопрос'];
+  const levels = [uiText('Общий вопрос'), uiText('Уточнение задачи'), uiText('Технический вопрос')];
   const nameKey = metrics ? 'name' : 'question';
-  const headingFor = depth => metrics ? 'Метрика' : levels[depth];
+  const headingFor = depth => metrics ? uiText('Метрика') : levels[depth];
   const canExtend = depth => metrics || depth < 2;
   const fields = metrics ? [
-    ['name', 'Название метрики'], ['role', 'Роль'],
-    ['definition', 'Определение или формула'], ['unit', 'Единица измерения'], ['direction', 'Направление улучшения'],
-    ['measurement', 'Данные и окно измерения'], ['relation', 'Связь с родителем'], ['check', 'Как проверить связь']
-  ] : [['question', 'Вопрос'], ['answer', 'Ответ']];
+    ['name', uiText('Название метрики')], ['role', uiText('Роль')],
+    ['definition', uiText('Определение или формула')], ['unit', uiText('Единица измерения')], ['direction', uiText('Направление улучшения')],
+    ['measurement', uiText('Данные и окно измерения')], ['relation', uiText('Связь с родителем')], ['check', uiText('Как проверить связь')]
+  ] : [['question', uiText('Вопрос')], ['answer', uiText('Ответ')]];
   // Short metric fields are single-line inputs; role and direction offer common values but stay free text.
-  const lines = metrics ? {role: ['бизнес', 'онлайн', 'офлайн', 'прокси', 'функция потерь'],
-    unit: [], direction: ['больше', 'меньше', 'ближе к целевому значению']} : {};
+  const lines = metrics ? {role: [uiText('бизнес'), uiText('онлайн'), uiText('офлайн'), uiText('прокси'), uiText('функция потерь')],
+    unit: [], direction: [uiText('больше'), uiText('меньше'), uiText('ближе к целевому значению')]} : {};
   for (const [field, values] of Object.entries(lines)) {
     if (!values.length) continue;
     const list = document.createElement('datalist');
@@ -61,7 +61,7 @@ window.problemSpace = function (changed, suggest, metrics = false) {
   }
   function updateOrigin() {
     const origin = $('tree-origin');
-    const text = $('formulation').value.trim() || $('title').value.trim() || (metrics ? 'Задать бизнес-цель' : 'Сформулировать проблему');
+    const text = $('formulation').value.trim() || $('title').value.trim() || (metrics ? uiText('Задать бизнес-цель') : uiText('Сформулировать проблему'));
     origin.firstElementChild.textContent = text;
     origin.title = text;
   }
@@ -106,8 +106,8 @@ window.problemSpace = function (changed, suggest, metrics = false) {
       map.querySelector('[aria-current=true]')?.focus();
     });
     close.className = 'inspector-close';
-    close.title = 'Закрыть';
-    close.setAttribute('aria-label', 'Закрыть');
+    close.title = uiText('Закрыть');
+    close.setAttribute('aria-label', uiText('Закрыть'));
     const head = document.createElement('div');
     head.className = 'inspector-head';
     head.append(heading, close);
@@ -130,19 +130,19 @@ window.problemSpace = function (changed, suggest, metrics = false) {
     }
     const actions = document.createElement('div');
     actions.className = 'actions';
-    if (canExtend(depth)) actions.append(button(metrics ? 'Добавить дочернюю метрику' : depth === 0 ? 'Добавить уточнение' : 'Добавить технический вопрос', () => {
+    if (canExtend(depth)) actions.append(button(metrics ? uiText('Добавить дочернюю метрику') : depth === 0 ? uiText('Добавить уточнение') : uiText('Добавить технический вопрос'), () => {
       focusedPath = null;
       folded.delete(item);
       add(item.children, depth + 1);
     }));
-    if (canExtend(depth)) actions.append(button('Углубить с AI', () => {
+    if (canExtend(depth)) actions.append(button(uiText('Углубить с AI'), () => {
       target.value = 'branch';
       showAI(true);
     }));
     if (metrics) {
       const label = document.createElement('label'), move = document.createElement('select');
-      label.textContent = 'Перенести ветвь';
-      move.append(new Option('Выберите нового родителя', ''));
+      label.textContent = uiText('Перенести ветвь');
+      move.append(new Option(uiText('Выберите нового родителя'), ''));
       const destinations = [];
       function destination(nodes, title, depth) {
         if (nodes !== siblings) {
@@ -153,7 +153,7 @@ window.problemSpace = function (changed, suggest, metrics = false) {
           if (child !== item) destination(child.children, title + ' → ' + child.name, depth + 1);
         }
       }
-      destination(roots, 'Бизнес-цель', 0);
+      destination(roots, uiText('Бизнес-цель'), 0);
       move.onchange = () => {
         if (!move.value) return;
         const dest = destinations[Number(move.value) - 1];
@@ -164,7 +164,7 @@ window.problemSpace = function (changed, suggest, metrics = false) {
       };
       label.append(move); editor.append(label);
     }
-    const focusBranch = button('Показать только эту ветвь', () => {
+    const focusBranch = button(uiText('Показать только эту ветвь'), () => {
       focusedPath = selectionPath.slice();
       renderBranches();
       revealSelected();
@@ -172,8 +172,8 @@ window.problemSpace = function (changed, suggest, metrics = false) {
     });
     focusBranch.className = 'link-button';
     const removeLabel = item.children.length
-      ? (metrics ? 'Удалить ветвь метрик' : 'Удалить ветвь вопросов')
-      : (metrics ? 'Удалить метрику' : 'Удалить вопрос');
+      ? (metrics ? uiText('Удалить ветвь метрик') : uiText('Удалить ветвь вопросов'))
+      : (metrics ? uiText('Удалить метрику') : uiText('Удалить вопрос'));
     const remove = button(removeLabel, () => {
       siblings.splice(siblings.indexOf(item), 1);
       load(roots);
@@ -218,7 +218,7 @@ window.problemSpace = function (changed, suggest, metrics = false) {
           });
           const index = toggles++;
           toggle.setAttribute('aria-expanded', String(!folded.has(item)));
-          toggle.setAttribute('aria-label', (metrics ? 'Ветвь метрики «' : 'Уточнения к вопросу «') + item[nameKey] + '»');
+          toggle.setAttribute('aria-label', (metrics ? uiText('Ветвь метрики «') : uiText('Уточнения к вопросу «')) + item[nameKey] + '»');
           row.append(toggle);
         }
         const choose = button(item[nameKey] || headingFor(depth), () => select(item, items, depth, true));
@@ -238,7 +238,7 @@ window.problemSpace = function (changed, suggest, metrics = false) {
         } else {
           const answered = !!item.answer.trim();
           row.dataset.state = answered ? 'answered' : 'open';
-          state.textContent = answered ? 'Есть ответ' : 'Без ответа';
+          state.textContent = answered ? uiText('Есть ответ') : uiText('Без ответа');
         }
         choose.setAttribute('aria-label', item[nameKey] || headingFor(depth));
         if (state.childNodes.length) choose.append(state);
@@ -259,16 +259,16 @@ window.problemSpace = function (changed, suggest, metrics = false) {
     guide.className = 'tree-empty';
     const title = document.createElement('p');
     title.className = 'tree-empty-title';
-    title.textContent = metrics ? 'Постройте дерево от бизнес-цели' : 'Сначала вопросы, потом решение';
+    title.textContent = metrics ? uiText('Постройте дерево от бизнес-цели') : uiText('Сначала вопросы, потом решение');
     const steps = document.createElement('ol');
     const items = metrics ? [
-      ['Бизнес-метрика', 'что изменится для компании'],
-      ['Онлайн-метрики', 'что видно в работающей системе и A/B-тесте'],
-      ['Офлайн-метрики и функция потерь', 'что считаем до внедрения и что минимизирует модель']
+      [uiText('Бизнес-метрика'), uiText('что изменится для компании')],
+      [uiText('Онлайн-метрики'), uiText('что видно в работающей системе и A/B-тесте')],
+      [uiText('Офлайн-метрики и функция потерь'), uiText('что считаем до внедрения и что минимизирует модель')]
     ] : [
-      ['Общие вопросы', 'зачем это бизнесу, кто пользователь, что болит сейчас'],
-      ['Уточнения', 'как устроен процесс, где он ошибается, сколько стоит ошибка'],
-      ['Технические вопросы', 'какие данные есть на момент решения, какие ограничения у системы']
+      [uiText('Общие вопросы'), uiText('зачем это бизнесу, кто пользователь, что болит сейчас')],
+      [uiText('Уточнения'), uiText('как устроен процесс, где он ошибается, сколько стоит ошибка')],
+      [uiText('Технические вопросы'), uiText('какие данные есть на момент решения, какие ограничения у системы')]
     ];
     for (const [name, text] of items) {
       const li = document.createElement('li');
@@ -279,8 +279,8 @@ window.problemSpace = function (changed, suggest, metrics = false) {
     }
     const hint = document.createElement('p');
     hint.textContent = metrics
-      ? 'Нажмите «+ Метрика» под бизнес-целью или попросите AI предложить иерархию.'
-      : 'Нажмите «+ Вопрос» под проблемой или попросите AI предложить первые вопросы.';
+      ? uiText('Нажмите «+ Метрика» под бизнес-целью или попросите AI предложить иерархию.')
+      : uiText('Нажмите «+ Вопрос» под проблемой или попросите AI предложить первые вопросы.');
     guide.append(title, steps, hint);
     return guide;
   }
@@ -296,12 +296,12 @@ window.problemSpace = function (changed, suggest, metrics = false) {
       }
     })(roots);
     output.textContent = !total ? '' : metrics
-      ? 'С определением: ' + done + ' из ' + total
-      : 'Отвечено: ' + done + ' из ' + total;
+      ? uiText('С определением: ') + done + uiText(' из ') + total
+      : uiText('Отвечено: ') + done + uiText(' из ') + total;
   }
   function add(list, depth) {
     const item = metrics
-      ? {...Object.fromEntries(fields.map(([key]) => [key, ''])), name: 'Новая метрика', children: []}
+      ? {...Object.fromEntries(fields.map(([key]) => [key, ''])), name: uiText('Новая метрика'), children: []}
       : question(levels[depth]);
     list.push(item);
     select(item, list, depth, true);
@@ -324,7 +324,7 @@ window.problemSpace = function (changed, suggest, metrics = false) {
       if (metrics) {
         const detail = document.createElement('details');
         const summary = document.createElement('summary');
-        summary.textContent = 'Описание метрики'; detail.append(summary);
+        summary.textContent = uiText('Описание метрики'); detail.append(summary);
         for (const [key, label] of fields.slice(1)) {
           if (!item[key]) continue;
           const line = document.createElement('p');
@@ -361,20 +361,20 @@ window.problemSpace = function (changed, suggest, metrics = false) {
     clearProposal();
     const request = $('tree-request').value.trim();
     if (!request) {
-      status.textContent = 'Опишите задачу для модели.';
+      status.textContent = uiText('Опишите задачу для модели.');
       $('tree-request').focus();
       return;
     }
     const id = generation, parent = target.value === 'branch' ? selected : null;
     $('tree-generate').disabled = true;
-    status.textContent = metrics ? 'Модель готовит метрики…' : 'Модель готовит вопросы…';
+    status.textContent = metrics ? uiText('Модель готовит метрики…') : uiText('Модель готовит вопросы…');
     try {
       const result = await suggest(request, parent ? selectionPath : []);
       if (id !== generation) return;
       proposal = {items: metrics ? result.metrics : result.questions, parent};
       $('tree-preview').append(preview(proposal.items));
       $('tree-proposal').hidden = false;
-      status.textContent = metrics ? 'Проверьте определения и связи перед добавлением.' : 'Проверьте вопросы перед добавлением.';
+      status.textContent = metrics ? uiText('Проверьте определения и связи перед добавлением.') : uiText('Проверьте вопросы перед добавлением.');
     } catch (error) {
       if (id === generation) status.textContent = error.message;
     } finally {

@@ -12,7 +12,7 @@ window.setupDesignAssistant = function ({fields, api, read, changed, getId, link
   function sourceLink(text, step, id, version, caseId) {
     const expected = step === 'metrics' ? links.metric_tree_id : links.tree_id;
     if (id !== expected || unavailable.has(step + '/' + id)) {
-      return el('span', text + ' · Исторический источник');
+      return el('span', text + uiText(' · Исторический источник'));
     }
     const href = window.designFlow.url(step);
     if (caseId) {
@@ -27,22 +27,22 @@ window.setupDesignAssistant = function ({fields, api, read, changed, getId, link
   }
   function evidence(ref) {
     const box = el('details', '');
-    box.append(el('summary', 'Источники раздела'));
-    if (ref.tree_id) box.append(sourceLink(ref.title + ' · версия ' + ref.revision, 'problems', ref.tree_id));
+    box.append(el('summary', uiText('Источники раздела')));
+    if (ref.tree_id) box.append(sourceLink(ref.title + uiText(' · версия ') + ref.revision, 'problems', ref.tree_id));
     for (const a of ref.answers || []) box.append(el('p', a.path.join(' → ') + ' — ' + a.answer));
     for (const c of ref.cases || []) {
-      box.append(el('p', 'Кейс из версии ' + ref.version + ' · '),
+      box.append(el('p', uiText('Кейс из версии ') + ref.version + ' · '),
         sourceLink(c.title, 'solutions', ref.tree_id, ref.version, c.id));
     }
     const tree = ref.metric_tree;
     if (tree) {
-      box.append(el('p', 'Иерархия метрик'), sourceLink(tree.title + ' · версия ' + tree.revision, 'metrics', tree.id));
-      if (tree.goal) box.append(el('p', 'Бизнес-цель: ' + tree.goal));
+      box.append(el('p', uiText('Иерархия метрик')), sourceLink(tree.title + uiText(' · версия ') + tree.revision, 'metrics', tree.id));
+      if (tree.goal) box.append(el('p', uiText('Бизнес-цель: ') + tree.goal));
       for (const node of tree.nodes) {
         const details = el('details', '');
         details.append(el('summary', node.path.join(' → ')));
-        for (const [key, label] of Object.entries({role:'Роль', definition:'Определение', unit:'Единица',
-          direction:'Направление', measurement:'Измерение', relation:'Связь с родителем', check:'Проверка связи'})) {
+        for (const [key, label] of Object.entries({role:uiText('Роль'), definition:uiText('Определение'), unit:uiText('Единица'),
+          direction:uiText('Направление'), measurement:uiText('Измерение'), relation:uiText('Связь с родителем'), check:uiText('Проверка связи')})) {
           if (node[key]) details.append(el('p', label + ': ' + node[key]));
         }
         box.append(details);
@@ -94,7 +94,7 @@ window.setupDesignAssistant = function ({fields, api, read, changed, getId, link
       unavailable = missing;
       showRefs();
     }
-    $('source-update').textContent = stale.length ? 'Проверьте источники разделов: ' + stale.join(', ') + '. Можно собрать новый черновик.' : '';
+    $('source-update').textContent = stale.length ? uiText('Проверьте источники разделов: ') + stale.join(', ') + uiText('. Можно собрать новый черновик.') : '';
   }
   window.addEventListener('focus', checkUpdates);
   function status(text) { $('assist-status').textContent = text; }
@@ -131,8 +131,8 @@ window.setupDesignAssistant = function ({fields, api, read, changed, getId, link
     const content = $('assist-content'), choices = [];
     content.replaceChildren();
     $('assist-footer').replaceChildren();
-    $('assist-heading').textContent = 'Предпросмотр черновика';
-    status('Выберите разделы для применения. Заполненные разделы можно заменить по отдельности.');
+    $('assist-heading').textContent = uiText('Предпросмотр черновика');
+    status(uiText('Выберите разделы для применения. Заполненные разделы можно заменить по отдельности.'));
     for (const [key, name] of fields) {
       const proposal = proposals[key];
       if (!proposal) continue;
@@ -140,17 +140,17 @@ window.setupDesignAssistant = function ({fields, api, read, changed, getId, link
       choices.push([key, choice.input, proposal]);
       section.append(choice.label);
       if (initial.sections[key]) {
-        section.append(el('strong', 'Сейчас в документе'), window.ChatMarkdown(initial.sections[key]));
+        section.append(el('strong', uiText('Сейчас в документе')), window.ChatMarkdown(initial.sections[key]));
       }
-      section.append(el('strong', 'Предложение'), window.ChatMarkdown(proposal.text));
+      section.append(el('strong', uiText('Предложение')), window.ChatMarkdown(proposal.text));
       if (Object.keys(proposal.source).length) section.append(evidence(proposal.source));
       content.append(section);
     }
-    action('Применить выбранные разделы', () => {
+    action(uiText('Применить выбранные разделы'), () => {
       const selected = choices.filter(([, input]) => input.checked);
-      if (!selected.length) return status('Отметьте хотя бы один раздел.');
+      if (!selected.length) return status(uiText('Отметьте хотя бы один раздел.'));
       if (selected.some(([key]) => $('section-' + key).value !== initial.sections[key])) {
-        return status('Текст изменился после запроса. Откройте новый предпросмотр.');
+        return status(uiText('Текст изменился после запроса. Откройте новый предпросмотр.'));
       }
       refs = {...refs};
       for (const [key, , proposal] of selected) {
@@ -164,37 +164,37 @@ window.setupDesignAssistant = function ({fields, api, read, changed, getId, link
     content.scrollIntoView({block:'start'});
   }
   async function compose() {
-    const active = open('Собрать черновик');
-    status('Загружаем материалы задачи…');
+    const active = open(uiText('Собрать черновик'));
+    status(uiText('Загружаем материалы задачи…'));
     const {problem, metric} = await api('task-sources');
     if (token !== active) return;
     const content = $('assist-content');
-    const label = el('label', 'Что нужно отразить в черновике?');
+    const label = el('label', uiText('Что нужно отразить в черновике?'));
     const brief = document.createElement('textarea');
     brief.rows = 2; label.append(brief); content.append(label);
     if (problem?.shared || metric?.shared) {
-      content.append(el('p', 'Среди источников есть дерево, ранее связанное с несколькими задачами. Изменения этого дерева видны во всех этих задачах.'));
+      content.append(el('p', uiText('Среди источников есть дерево, ранее связанное с несколькими задачами. Изменения этого дерева видны во всех этих задачах.')));
     }
     const options = [];
     if (problem?.cases.length) {
       const cases = el('fieldset', '');
-      cases.append(el('legend', 'Кейсы для черновика'));
+      cases.append(el('legend', uiText('Кейсы для черновика')));
       const chosen = links.tree_id === problem.id && Array.isArray(links.cases);
       for (const [index, title] of problem.cases.entries()) {
         const choice = check(title, !chosen || (links.case_version === problem.version && links.cases.includes(index + 1)));
         cases.append(choice.label); options.push(choice.input);
       }
-      if (chosen && links.case_version !== problem.version) cases.append(el('p', 'Версия кейсов изменилась. Выберите нужные кейсы заново.'));
+      if (chosen && links.case_version !== problem.version) cases.append(el('p', uiText('Версия кейсов изменилась. Выберите нужные кейсы заново.')));
       content.append(cases);
     }
-    status(problem || metric ? '' : 'Можно начать с описания задачи или текущего текста документа.');
-    action('Подготовить предложение', async () => {
+    status(problem || metric ? '' : uiText('Можно начать с описания задачи или текущего текста документа.'));
+    action(uiText('Подготовить предложение'), async () => {
       const initial = read();
       const selected = options.flatMap((input, i) => input.checked ? [i + 1] : []);
       const selectedLinks = {...links};
       if (problem) Object.assign(selectedLinks, {tree_id:problem.id, cases:selected, case_version:problem.version});
       if (metric) selectedLinks.metric_tree_id = metric.id;
-      status('Модель готовит черновик…');
+      status(uiText('Модель готовит черновик…'));
       const data = await api('compose', {...initial, request:brief.value, tree_id:problem?.id,
         revision:problem?.revision, version:problem?.version, cases:selected,
         metric_tree_id:metric?.id, metric_revision:metric?.revision});
@@ -202,12 +202,12 @@ window.setupDesignAssistant = function ({fields, api, read, changed, getId, link
     });
   }
   async function review() {
-    const active = open('Ревью документа'), draft = read();
-    if (!Object.values(draft.sections).some(s => s.trim())) return status('Чтобы провести ревью, заполните хотя бы один раздел.');
-    status('Модель читает текущий текст…');
+    const active = open(uiText('Ревью документа')), draft = read();
+    if (!Object.values(draft.sections).some(s => s.trim())) return status(uiText('Чтобы провести ревью, заполните хотя бы один раздел.'));
+    status(uiText('Модель читает текущий текст…'));
     const {comments} = await api('review', draft);
     if (token !== active) return;
-    status(comments.length ? 'Вопросы к текущей версии документа' : 'У модели нет вопросов к этому черновику.');
+    status(comments.length ? uiText('Вопросы к текущей версии документа') : uiText('У модели нет вопросов к этому черновику.'));
     for (const comment of comments) {
       const section = el('section', '');
       section.append(el('h3', fields.find(([key]) => key === comment.section)[1]), el('blockquote', comment.quote),
