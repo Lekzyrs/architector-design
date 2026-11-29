@@ -8,6 +8,7 @@ import webbrowser
 
 import codex_chat
 import design_documents
+from localization import language, translate
 import metric_trees
 import problem_spaces
 import solution_spaces
@@ -51,9 +52,16 @@ class Handler(BaseHTTPRequestHandler):
                 raise ContractError('Страница не найдена.', 404)
             self.send(asset.read_bytes(), TYPES[asset.suffix])
         except ContractError as exc:
-            self.json({'error': str(exc)}, exc.status)
+            self.json({'error': translate(str(exc))}, exc.status)
 
     def do_POST(self):
+        token = language.set('en' if self.headers.get('X-Architect-Language') == 'en' else 'ru')
+        try:
+            self.handle_api_request()
+        finally:
+            language.reset(token)
+
+    def handle_api_request(self):
         try:
             self.local()
             if (self.headers.get('X-Architect-Request') != '1' or self.headers.get_content_type() != 'application/json'
@@ -73,7 +81,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ContractError('Маршрут не найден.', 404)
             _, resource, action = parts
             if resource == 'community' and action == 'session':
-                result = {'enabled': False, 'local': True, 'user': LOCAL_USER, 'registration_open': False}
+                result = {'enabled': False, 'local': True, 'user': {**LOCAL_USER, 'username': translate(LOCAL_USER['username'])}, 'registration_open': False}
             elif resource == 'codex':
                 result = codex_chat.request(Community().root, LOCAL_USER, body, action)
             elif resource in ROUTES:
@@ -82,9 +90,9 @@ class Handler(BaseHTTPRequestHandler):
                 raise ContractError('Маршрут не найден.', 404)
             self.json(result)
         except ContractError as exc:
-            self.json({'error': str(exc)}, exc.status)
+            self.json({'error': translate(str(exc))}, exc.status)
         except (ValueError, UnicodeError):
-            self.json({'error': 'Некорректный формат запроса.'}, 400)
+            self.json({'error': translate('Некорректный формат запроса.')}, 400)
 
 
 def main(open_browser=False):

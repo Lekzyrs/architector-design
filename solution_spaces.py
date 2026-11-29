@@ -5,6 +5,7 @@ import uuid
 
 import task_context
 import tree_methods
+from localization import language, translate
 from block_contracts import ContractError
 from design_documents import identity
 from codex_chat import standalone_answer
@@ -75,11 +76,16 @@ def research(root, case, context, instructions):
                 item = {k: hit[k] for k in ('business', 'technical', 'reuse', 'quote', 'outcome')}
                 if not all(isinstance(v, str) for v in item.values()):
                     raise ValueError()
-                if item['outcome'] not in ('Успех', 'Неудача', 'Смешанный', 'Не установлен'):
+                outcomes = (('Success', 'Failure', 'Mixed', 'Not established') if language.get() == 'en'
+                            else ('Успех', 'Неудача', 'Смешанный', 'Не установлен'))
+                if item['outcome'] not in outcomes:
                     raise ValueError()
                 excerpt = ' '.join(item['quote'].split())
                 if not excerpt or excerpt not in ' '.join((record['title'] + ' ' + record['summary']).split()):
-                    item.update(outcome='Не установлен', quote='')
+                    item.update(outcome=outcomes[-1], quote='')
+                # Store the same outcome labels as existing source records in both locales.
+                if language.get() == 'en':
+                    item['outcome'] = dict(zip(outcomes, ('Успех', 'Неудача', 'Смешанный', 'Не установлен')))[item['outcome']]
                 result.append({**item, **{k: record[k] for k in ('title','url','provider')}})
         except (KeyError, TypeError, ValueError, RecursionError):
             raise ContractError('Не удалось разобрать оценки источников от модели.', 502) from None
@@ -155,7 +161,7 @@ def request(hub, user, body, action):
         else:
             if not body.get('task_id') or not (title or links) or links.get('tree_id') not in (None, tree_id):
                 raise ContractError('Исходное дерево не найдено.', 404)
-            current = {'title': title or 'Задача', 'problem':'', 'answers':[], 'revision':1}
+            current = {'title': title or translate('Задача'), 'problem':'', 'answers':[], 'revision':1}
         record = db.execute('SELECT * FROM solution_spaces WHERE tree_id=?', (tree_id,)).fetchone()
         saved = json.loads(record['content']) if record else None
         version = record['version'] if record else 0
@@ -213,8 +219,11 @@ def request(hub, user, body, action):
     guidance = ('При разбиении на кейсы используй методику:\n' + methods['cases']['text']
                 + '\n\nПри составлении двух поисковых запросов для каждого кейса учитывай методику поиска аналогов. '
                   'На этом шаге требуется только сформулировать запросы:\n' + methods['research']['text'])
+    if language.get() == 'en':
+        guidance = (methods['cases']['text'] + '\n\nUse the following research methodology to formulate the two '
+                    'queries for each case. Only generate queries at this stage:\n' + methods['research']['text'])
     reply = standalone_answer(hub.root, json.dumps({**current, 'request':brief, 'task_context':materials}, ensure_ascii=False),
-                              tree_methods.with_contract(guidance, CASE_CONTRACT)).strip()
+                              tree_methods.with_contract(guidance, 'cases', CASE_CONTRACT)).strip()
     if reply.startswith('```json') and reply.endswith('```'):
         reply = reply[7:-3]
     try:

@@ -2,6 +2,7 @@
 from pathlib import Path
 from pypdf import PdfReader
 import os
+import re
 import sys
 import tempfile
 from unittest.mock import patch
@@ -266,6 +267,44 @@ def main():
             expect(page.locator('#documents')).to_contain_text('пока нет')
             expect(page.locator('#task-filter')).to_be_hidden()
             assert documents() == [] and not errors, errors
+            # Switching language updates static and generated controls and preserves task content.
+            page.locator('#ui-language').select_option('en')
+            expect(page.get_by_role('heading', name='Tasks', exact=True)).to_be_visible()
+            page.get_by_role('button', name='+ Create task').click()
+            page.get_by_role('dialog').get_by_label('Task name', exact=True).fill('Задача')
+            page.locator('#submit-task').click()
+            expect(page.locator('#add-root')).to_have_text('+ Question')
+            page.get_by_role('button', name='Suggest questions with AI').click()
+            page.get_by_role('button', name='Methodology').click()
+            expect(page.locator('#method-text')).to_have_value(re.compile('Explore the project'))
+            page.keyboard.press('Escape')
+            page.locator('#solutions').click()
+            expect(page.locator('#add-case')).to_have_text('+ Case')
+            page.locator('#edit-method').click()
+            page.locator('#method-kind').select_option('research')
+            expect(page.locator('#method-text')).to_have_value(re.compile('Find methods'))
+            page.keyboard.press('Escape')
+            page.locator('#design-flow [data-step=metrics]').click()
+            expect(page.locator('#add-root')).to_have_text('+ Metric')
+            page.locator('#design-flow [data-step=document]').click()
+            expect(page.locator('#title')).to_have_value('Задача')
+            expect(page.locator('#download-pdf')).to_have_text('Download PDF')
+            expect(page.locator('#sections .doc-section > label').nth(4)).to_have_text('5. Validation')
+            with page.expect_download() as download:
+                page.get_by_role('button', name='Download PDF').click()
+            exported = PdfReader(download.value.path())
+            assert exported.metadata.title == 'Задача'
+            assert 'Validation' in ' '.join(sheet.extract_text() for sheet in exported.pages)
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            page.reload()
+            expect(page.locator('#ui-language')).to_have_value('en')
+            page.locator('#ui-language').select_option('ru')
+            expect(page.locator('#download-pdf')).to_have_text('Скачать PDF')
+            expect(page.locator('#title')).to_have_value('Задача')
+            page.locator('#back-list').click()
+            page.get_by_label('Действия с задачей «Задача»').click()
+            page.get_by_role('button', name='Удалить задачу «Задача»').click()
+            expect(page.locator('#documents')).to_contain_text('пока нет')
             context.close()
         browser.close()
     print('PASS: explicit saves, discard/cancel, draft recovery, export, failures, duplicate clicks, deletion, keyboard, 1440/390px')

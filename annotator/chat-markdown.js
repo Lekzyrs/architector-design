@@ -30,7 +30,7 @@ window.ChatMarkdown = source => {
         case 'codespan': element = document.createElement('code'); element.textContent = token.text; break;
         case 'code': {
           element = document.createElement('pre'); element.tabIndex = 0;
-          element.setAttribute('aria-label', 'Блок кода');
+          element.setAttribute('aria-label', uiText('Блок кода'));
           const code = document.createElement('code'); code.textContent = token.text;
           element.append(code); break;
         }
@@ -55,7 +55,7 @@ window.ChatMarkdown = source => {
           break;
         case 'table': {
           element = document.createElement('div'); element.className = 'codex-markdown-table';
-          element.tabIndex = 0; element.setAttribute('role', 'region'); element.setAttribute('aria-label', 'Таблица');
+          element.tabIndex = 0; element.setAttribute('role', 'region'); element.setAttribute('aria-label', uiText('Таблица'));
           const table = document.createElement('table'), head = document.createElement('thead'), body = document.createElement('tbody');
           function row(cells, heading) {
             const tr = document.createElement('tr');

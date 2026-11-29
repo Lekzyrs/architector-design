@@ -1,0 +1,45 @@
+// Translate application copy before rendering any task or model content.
+'use strict';
+const uiLanguage = (() => {
+  const key = 'architect.design.language';
+  const url = new URL(location.href);
+  const requested = url.searchParams.get('lang');
+  let language = 'ru';
+  try { if (localStorage.getItem(key) === 'en') language = 'en'; } catch {}
+  if (requested === 'ru' || requested === 'en') {
+    language = requested;
+    try { localStorage.setItem(key, language); } catch {}
+    url.searchParams.delete('lang');
+    history.replaceState(history.state, '', url);
+  }
+  document.documentElement.lang = language;
+  const selector = document.getElementById('ui-language');
+  selector.value = language;
+  selector.onchange = () => {
+    const next = new URL(location.href);
+    next.searchParams.set('lang', selector.value);
+    selector.value = language;
+    location.assign(next); // Existing unsaved-change handlers can cancel navigation.
+  };
+  return language;
+})();
+
+function uiText(message, ...values) {
+  const text = uiLanguage === 'en' && Object.hasOwn(window.englishMessages, message)
+    ? window.englishMessages[message] : message;
+  return values.length ? text.replace(/\{(\d+)\}/g, (_, i) => values[i]) : text;
+}
+
+if (uiLanguage === 'en') {
+  const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const text = walker.currentNode;
+    const key = text.data.trim();
+    if (Object.hasOwn(window.englishMessages, key)) text.data = text.data.replace(key, () => uiText(key));
+  }
+  for (const element of document.querySelectorAll('[aria-label], [title], [placeholder], input[value]')) {
+    for (const attr of ['aria-label', 'title', 'placeholder', 'value']) {
+      if (element.hasAttribute(attr)) element.setAttribute(attr, uiText(element.getAttribute(attr)));
+    }
+  }
+}

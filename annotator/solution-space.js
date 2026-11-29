@@ -14,8 +14,8 @@
     if (treeId) url.searchParams.set('id', treeId);
     return url;
   }
-  const labels = {title:'Кейс', validation:'Критерий готовности', rationale:'Почему это нужно', approach:'Возможный подход',
-    tradeoffs:'Ограничения и компромиссы', assumptions:'Предположения', business_query:'Запрос по бизнес-задаче', query:'Запрос по технической задаче'};
+  const labels = {title:uiText('Кейс'), validation:uiText('Критерий готовности'), rationale:uiText('Почему это нужно'), approach:uiText('Возможный подход'),
+    tradeoffs:uiText('Ограничения и компромиссы'), assumptions:uiText('Предположения'), business_query:uiText('Запрос по бизнес-задаче'), query:uiText('Запрос по технической задаче')};
   const status = text => { $('status').textContent = text; };
   // Messages about building cases stay next to the button that starts it.
   const generateNote = text => { $('generate-status').textContent = text; };
@@ -29,9 +29,9 @@
   }
   async function api(action, data = {}, resource = 'solution-spaces') {
     const response = await fetch('/api/' + resource + '/' + action, {method:'POST',
-      headers:{'Content-Type':'application/json','X-Architect-Request':'1'}, body: JSON.stringify({...window.designFlow.aiScope(), id, ...data})});
+      headers:{'Content-Type':'application/json','X-Architect-Request':'1','X-Architect-Language':uiLanguage}, body: JSON.stringify({...window.designFlow.aiScope(), id, ...data})});
     const result = await response.json();
-    if (!response.ok) throw Object.assign(Error(result.error || 'Ошибка запроса'), {status: response.status});
+    if (!response.ok) throw Object.assign(Error(result.error || uiText('Ошибка запроса')), {status: response.status});
     return result;
   }
   window.setupMethodEditor({
@@ -48,7 +48,7 @@
     $('save').disabled = busy || !dirty;
     $('workspace').inert = busy;
     $('stale').textContent = working && source.revision !== working.source.revision ?
-      'Дерево изменилось после подготовки кейсов. Можно запросить новые предложения.' : '';
+      uiText('Дерево изменилось после подготовки кейсов. Можно запросить новые предложения.') : '';
   }
   function mark() { dirty = true; controls(); }
   function showSources(box, items) {
@@ -57,8 +57,8 @@
       const block = document.createElement('section');
       const link = element('a', item.title);
       link.href = item.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
-      block.append(link, element('small', item.provider + ' · ' + item.outcome));
-      for (const [name, text] of [['Бизнесовое сходство',item.business],['Техническое сходство',item.technical],['Что можно применить',item.reuse]]) {
+      block.append(link, element('small', uiText(item.provider) + ' · ' + uiText(item.outcome)));
+      for (const [name, text] of [[uiText('Бизнесовое сходство'),item.business],[uiText('Техническое сходство'),item.technical],[uiText('Что можно применить'),item.reuse]]) {
         block.append(element('strong', name), element('p', text));
       }
       if (item.quote) block.append(element('blockquote',item.quote));
@@ -74,7 +74,7 @@
       if (editable) card.id = 'case-' + number;
       const search = document.createElement('section');
       search.className = 'case-search';
-      search.append(element('h4', 'Поиск аналогов'));
+      search.append(element('h4', uiText('Поиск аналогов')));
       for (const [key, label] of Object.entries(labels)) {
         if (!editable) {
           if (key === 'title') {
@@ -103,26 +103,26 @@
           input.rows = 1;
         } else input.rows = ['approach','rationale','tradeoffs'].includes(key) ? 3 : 2;
         input.value = item[key];
-        input.placeholder = key === 'title' ? 'Название кейса' : 'Не заполнено';
+        input.placeholder = key === 'title' ? uiText('Название кейса') : uiText('Не заполнено');
         input.required = key === 'title';
         input.oninput = () => { item[key] = input.value; mark(); };
         field.append(input);
         (searchKeys.includes(key) ? search : card).append(field);
       }
       const refs = document.createElement('details');
-      refs.append(element('summary','На каких ответах основан кейс'));
+      refs.append(element('summary',uiText('На каких ответах основан кейс')));
       const answers = item.previous_evidence?.answers || item.evidence.map(i => plan.source.answers[i - 1]);
       for (const a of answers) {
         refs.append(element('strong',a.path.join(' → ')), element('p', a.answer));
       }
       if (answers.length) card.append(refs);
       if (editable) {
-        const find = element('button','Найти аналоги в интернете'), note = element('p','');
+        const find = element('button',uiText('Найти аналоги в интернете')), note = element('p','');
         const sources = document.createElement('div'); sources.className = 'sources';
         note.className = 'search-note';
         note.setAttribute('role','status');
         find.onclick = async () => {
-          busy = true; controls(); note.textContent = 'Ищем внедрения, разборы неудач, статьи и реализации…';
+          busy = true; controls(); note.textContent = uiText('Ищем внедрения, разборы неудач, статьи и реализации…');
           try {
             const data = await api('research', {case:item, request:plan.request || '', source_revision:plan.source.revision});
             if (data.sources.length) {
@@ -130,12 +130,12 @@
               data.sources.forEach(s => byUrl.set(s.url,s));
               item.sources = [...byUrl.values()]; showSources(sources,item.sources); mark();
             }
-            note.textContent = (data.sources.length ? 'Найдено источников: ' + data.sources.length : 'Подходящих источников не найдено.') +
-              (data.unavailable.length ? ' Недоступны: ' + data.unavailable.join(', ') : '');
+            note.textContent = (data.sources.length ? uiText('Найдено источников: ') + data.sources.length : uiText('Подходящих источников не найдено.')) +
+              (data.unavailable.length ? uiText(' Недоступны: ') + data.unavailable.map(name => uiText(name)).join(', ') : '');
           } catch (e) { note.textContent = e.message; }
           finally { busy = false; controls(); }
         };
-        const hint = element('p','Для поиска заполните оба запроса. Они будут отправлены в поисковые сервисы.');
+        const hint = element('p',uiText('Для поиска заполните оба запроса. Они будут отправлены в поисковые сервисы.'));
         const searchReady = () => { find.disabled = ![item.title, item.business_query, item.query].every(value => value.trim()); };
         card.addEventListener('input', searchReady);
         searchReady();
@@ -144,14 +144,14 @@
         card.append(search);
         showSources(sources,item.sources);
         if (newCases.has(item)) {
-          const cancel = element('button', 'Отменить добавление');
+          const cancel = element('button', uiText('Отменить добавление'));
           cancel.onclick = () => {
             newCases.delete(item);
             working.options.splice(working.options.indexOf(item), 1);
             if (!working.options.length) working = null;
             dirty = JSON.stringify(working) !== savedPlan;
             renderCases();
-            status(dirty ? 'Есть несохранённые изменения.' : 'Добавление отменено.');
+            status(dirty ? uiText('Есть несохранённые изменения.') : uiText('Добавление отменено.'));
             $('add-case').focus();
           };
           card.append(cancel);
@@ -174,7 +174,7 @@
     newCases.add(item);
     dirty = true;
     renderCases();
-    status('Введите название и сохраните кейсы.');
+    status(uiText('Введите название и сохраните кейсы.'));
     $('options').lastElementChild.querySelector('.case-title textarea').focus();
   };
   function hidePreview() {
@@ -185,16 +185,16 @@
     hidePreview();
     const token = generation;
     busy = true; controls(); $('cancel').hidden = false;
-    generateNote('Модель разбирает ответы на кейсы…');
+    generateNote(uiText('Модель разбирает ответы на кейсы…'));
     try {
       const result = await api('generate', {request:$('case-request').value});
       if (token !== generation) return;
       proposal = result; cards($('proposals'), proposal, false); $('preview').hidden = false;
-      generateNote('Отметьте кейсы, которые хотите добавить.');
+      generateNote(uiText('Отметьте кейсы, которые хотите добавить.'));
     } catch (e) { if (token === generation) generateNote(e.message); }
     finally { if (token === generation) { busy = false; $('cancel').hidden = true; controls(); } }
   };
-  $('cancel').onclick = $('discard').onclick = () => { hidePreview(); generateNote('Предложение отменено.'); };
+  $('cancel').onclick = $('discard').onclick = () => { hidePreview(); generateNote(uiText('Предложение отменено.')); };
   $('proposals').onchange = controls;
   $('apply').onclick = () => {
     if (!proposal || busy) return;
@@ -214,12 +214,12 @@
     hidePreview();
     dirty = true;
     renderCases();
-    generateNote('Выбранные кейсы добавлены. Нажмите «Сохранить кейсы».');
+    generateNote(uiText('Выбранные кейсы добавлены. Нажмите «Сохранить кейсы».'));
   };
   $('save').onclick = async () => {
     const missing = [...$('options').querySelectorAll('.case-title textarea')].find(field => !field.value.trim());
     if (missing) {
-      status('Введите название кейса.');
+      status(uiText('Введите название кейса.'));
       missing.focus();
       return;
     }
@@ -238,7 +238,7 @@
       newCases.clear();
       dirty = false;
       renderCases();
-      status('Кейсы сохранены.');
+      status(uiText('Кейсы сохранены.'));
     } catch (e) { status(e.message); }
     finally { busy = false; controls(); }
   };
@@ -256,33 +256,33 @@
     savedPlan = JSON.stringify(working);
     $('title').textContent = taskTitle || source.title; $('problem').textContent = source.problem;
     for (const a of source.answers) $('answers').append(element('strong', a.path.join(' → ')),element('p', a.answer));
-    if (data.shared) status('Это дерево уже связано с несколькими задачами. Изменения кейсов видны в каждой из них.');
+    if (data.shared) status(uiText('Это дерево уже связано с несколькими задачами. Изменения кейсов видны в каждой из них.'));
     if (working) { cards($('options'), working, true); $('workspace').hidden = false; }
     $('case-request').value = working?.request || '';
     $('context').hidden = !source.answers.length;
     controls();
     if (/^#case-\d+$/.test(location.hash)) {
-      if (params.has('version') && String(version) !== params.get('version')) status('Подборка кейсов изменилась. Открыта текущая версия.');
+      if (params.has('version') && String(version) !== params.get('version')) status(uiText('Подборка кейсов изменилась. Открыта текущая версия.'));
       else document.getElementById(location.hash.slice(1))?.scrollIntoView();
     }
   }
   async function library() {
     $('library').hidden = false;
-    status('Загрузка деревьев…');
+    status(uiText('Загрузка деревьев…'));
     const {trees} = await api('list');
     status('');
     const list = $('tree-list');
     window.designFlow.remember('solutions');
     if (!trees.length) {
-      const create = element('a', 'Создать дерево проблем');
+      const create = element('a', uiText('Создать дерево проблем'));
       create.href = '/problem-space.html?new=1';
-      list.append(element('p', 'Пока нет сохранённых деревьев.'), create);
+      list.append(element('p', uiText('Пока нет сохранённых деревьев.')), create);
     }
     for (const tree of trees) {
       const link = element('a', '');
       link.className = 'document-row';
       link.href = page('/solution-space.html', tree.id);
-      link.append(element('strong', tree.title), element('small', tree.has_cases ? 'Есть сохранённые кейсы' : 'Кейсы ещё не созданы'));
+      link.append(element('strong', tree.title), element('small', tree.has_cases ? uiText('Есть сохранённые кейсы') : uiText('Кейсы ещё не созданы')));
       list.append(link);
     }
   }
@@ -290,7 +290,7 @@
   async function fallback(error) {
     if (error.status !== 404 || params.has('doc')) throw error;
     await library();
-    status('Это дерево ещё не сохранено. Выберите сохранённое дерево или вернитесь к вопросам.');
+    status(uiText('Это дерево ещё не сохранено. Выберите сохранённое дерево или вернитесь к вопросам.'));
   }
   let taskTitle, pendingTree;
   async function openStage() {

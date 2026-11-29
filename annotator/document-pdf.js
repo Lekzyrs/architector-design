@@ -79,7 +79,7 @@ export async function downloadDocument(title, sections) {
     content.push({text:(index + 1) + '. ' + section.heading, headlineLevel:2, fontSize:15,
       bold:true, margin:[0, 12, 0, 6]});
     if (section.markdown.trim()) content.push(...blocks(window.ChatMarkdown(section.markdown)));
-    else content.push({text:'Не заполнено', color:'#64748b'});
+    else content.push({text:uiText('Не заполнено'), color:'#64748b'});
     if (section.evidence) content.push({stack:blocks(section.evidence), fontSize:9, color:'#475569', margin:[12, 5, 0, 3]});
   }
   const definition = {
@@ -89,5 +89,5 @@ export async function downloadDocument(title, sections) {
     pageBreakBefore:(node, page) => Boolean(node.headlineLevel) && page.getFollowingNodesOnPage().length === 0
   };
   const name = Array.from(title.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')).slice(0, 100).join('').trim();
-  await window.pdfMake.createPdf(definition).download((name || 'Дизайн-документ') + '.pdf');
+  await window.pdfMake.createPdf(definition).download((name || uiText('Дизайн-документ')) + '.pdf');
 }

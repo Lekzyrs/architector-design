@@ -16,15 +16,15 @@ window.setupMethodEditor = function ({load, save, first}) {
     $('save-method').disabled = !ready || !!empty || !keys.some(key => drafts[key].trim() !== settings[key].text);
     if (empty && ready) {
       const label = selector && [...selector.options].find(option => option.value === empty)?.text;
-      message.textContent = label ? 'Заполните методику «' + label + '» или верните встроенную.' :
-        'Введите методику или верните встроенную.';
+      message.textContent = label ? uiText('Заполните методику «') + label + uiText('» или верните встроенную.') :
+        uiText('Введите методику или верните встроенную.');
     }
   }
   function showText() {
     const current = settings[active];
     field.value = drafts[active];
-    message.textContent = drafts[active] !== current.text ? 'Есть несохранённые изменения' :
-      current.text === current.default ? 'Встроенная методика' : 'Своя методика';
+    message.textContent = drafts[active] !== current.text ? uiText('Есть несохранённые изменения') :
+      current.text === current.default ? uiText('Встроенная методика') : uiText('Своя методика');
     controls();
     field.setSelectionRange(0, 0);
     field.scrollTop = 0;
@@ -35,7 +35,7 @@ window.setupMethodEditor = function ({load, save, first}) {
     if (selector) selector.value = first;
     settings = {}; drafts = {};
     field.value = '';
-    message.textContent = 'Загрузка…';
+    message.textContent = uiText('Загрузка…');
     controls();
     dialog.showModal();
     try {
@@ -61,7 +61,7 @@ window.setupMethodEditor = function ({load, save, first}) {
   $('default-method').onclick = () => {
     drafts[active] = settings[active].default;
     showText();
-    if (drafts[active] !== settings[active].text) message.textContent = 'Нажмите «Сохранить», чтобы применить встроенную методику.';
+    if (drafts[active] !== settings[active].text) message.textContent = uiText('Нажмите «Сохранить», чтобы применить встроенную методику.');
     field.focus();
   };
   $('cancel-method').onclick = () => dialog.close();
@@ -83,11 +83,11 @@ window.setupMethodEditor = function ({load, save, first}) {
     }
     writing = true;
     controls();
-    message.textContent = 'Сохранение…';
+    message.textContent = uiText('Сохранение…');
     try {
       await save(changes);
       dialog.close();
-      if (!selector) openButton.title = changes[first].text === null ? 'Встроенная методика' : 'Своя методика';
+      if (!selector) openButton.title = changes[first].text === null ? uiText('Встроенная методика') : uiText('Своя методика');
     } catch (error) {
       message.textContent = error.message;
     } finally {

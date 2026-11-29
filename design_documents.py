@@ -5,6 +5,7 @@ import json
 import time
 import uuid
 
+from localization import translate
 from block_contracts import ContractError
 
 SECTIONS = ('problem', 'target', 'metric_validation', 'dataset', 'validation', 'model_training')
@@ -406,7 +407,7 @@ def request(hub, user, body, action):
         doc_id = identity(body.get('id'))
         source = None
         name, sections = payload(body if 'title' in body or 'sections' in body else
-                                     {'title': 'Новый дизайн-документ', 'sections': {k: '' for k in SECTIONS}})
+                                     {'title': translate('Новый дизайн-документ'), 'sections': {k: '' for k in SECTIONS}})
         with hub.db() as db:
             db.execute('BEGIN IMMEDIATE')
             previous = db.execute('SELECT * FROM design_documents WHERE id=?', (doc_id,)).fetchone()

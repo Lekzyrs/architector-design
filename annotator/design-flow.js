@@ -27,10 +27,10 @@ window.designFlow = (() => {
   async function resolveTask(task = state) {
     if (!task.doc && (task === state || !(task.tree || task.metric))) return null;
     const response = await fetch('/api/design-documents/task-navigation', {method:'POST',
-      headers:{'Content-Type':'application/json', 'X-Architect-Request':'1'},
+      headers:{'Content-Type':'application/json', 'X-Architect-Request':'1','X-Architect-Language':uiLanguage},
       body:JSON.stringify({task_id:task.doc, task_tree_id:task.tree, task_metric_tree_id:task.metric})});
     const result = await response.json();
-    if (!response.ok) throw Error(result.error || 'Не удалось загрузить задачу.');
+    if (!response.ok) throw Error(result.error || uiText('Не удалось загрузить задачу.'));
     if (task === state) {
       Object.assign(state, {tree:result.links.tree_id, metric:result.links.metric_tree_id, draft:result.draft});
       refresh();

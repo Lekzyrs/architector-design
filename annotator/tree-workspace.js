@@ -16,11 +16,11 @@
   const status = message => { $('status').textContent = message; };
   async function api(action, body) {
     const response = await fetch(endpoint + action, {
-      method: 'POST', headers: {'Content-Type': 'application/json', 'X-Architect-Request': '1'},
+      method: 'POST', headers: {'Content-Type': 'application/json', 'X-Architect-Request': '1', 'X-Architect-Language': uiLanguage},
       body: JSON.stringify({...window.designFlow.aiScope(), ...body})
     });
     const data = await response.json();
-    if (!response.ok) throw Object.assign(Error(data.error || 'Ошибка запроса.'), {status: response.status});
+    if (!response.ok) throw Object.assign(Error(data.error || uiText('Ошибка запроса.')), {status: response.status});
     return data;
   }
   window.setupMethodEditor({
@@ -36,8 +36,8 @@
   function changed() {
     dirty = true;
     try { localStorage.setItem(key(), JSON.stringify({...value(), revision})); }
-    catch { status('Черновик не помещается в браузере. Нажмите «Сохранить».'); return; }
-    status(conflict ? 'Есть другая версия дерева' : 'Есть изменения');
+    catch { status(uiText('Черновик не помещается в браузере. Нажмите «Сохранить».')); return; }
+    status(conflict ? uiText('Есть другая версия дерева') : uiText('Есть изменения'));
   }
   function syncNavigation() {
     window.designFlow.treeOpened(metrics ? 'metric' : 'tree', id, url.searchParams.has('attach'));
@@ -58,9 +58,9 @@
     $('formulation').value = data[goalKey];
 
     dirty = !!draft;
-    $('save').textContent = conflict ? 'Сохранить копию' : 'Сохранить';
-    status(conflict ? 'Дерево изменилось в другой вкладке' : dirty ? 'Восстановлен черновик' : revision ? 'Сохранено' : '');
-    if (!dirty && url.searchParams.has('attach')) status('При сохранении дерево будет связано с этим документом.');
+    $('save').textContent = conflict ? uiText('Сохранить копию') : uiText('Сохранить');
+    status(conflict ? uiText('Дерево изменилось в другой вкладке') : dirty ? uiText('Восстановлен черновик') : revision ? uiText('Сохранено') : '');
+    if (!dirty && url.searchParams.has('attach')) status(uiText('При сохранении дерево будет связано с этим документом.'));
     url.searchParams.delete('new');
     url.searchParams.set('id', id);
     syncNavigation();
@@ -72,7 +72,7 @@
     document.title = inTask && taskTitle ? taskTitle + ' · ' + stageTitle : stageTitle;
     tree.load(data[nodesKey]);
   }
-  const fresh = () => ({id: crypto.randomUUID(), title: 'Новое дерево', [goalKey]: '', [nodesKey]: [], revision: 0});
+  const fresh = () => ({id: crypto.randomUUID(), title: uiText('Новое дерево'), [goalKey]: '', [nodesKey]: [], revision: 0});
   async function restore(treeId) {
     if (!treeId) { openTree(fresh()); return; }
     let draft = JSON.parse(localStorage.getItem(space + '.draft.' + treeId) || 'null');
@@ -117,7 +117,7 @@
       if (sent !== JSON.stringify(value())) changed();
       return !dirty;
     } catch (error) {
-      if (error.status === 409) { conflict = true; $('save').textContent = 'Сохранить копию'; }
+      if (error.status === 409) { conflict = true; $('save').textContent = uiText('Сохранить копию'); }
       status(error.message);
     } finally { saving = false; if ($('solutions')) $('solutions').disabled = false; $('save').disabled = false; }
   }
@@ -125,13 +125,13 @@
     id = dest; revision = version; dirty = conflict = false;
     url.searchParams.set('id', id);
     syncNavigation();
-    $('save').textContent = 'Сохранить';
-    status('Сохранено');
+    $('save').textContent = uiText('Сохранить');
+    status(uiText('Сохранено'));
   }
   $('save').onclick = save;
   if ($('solutions')) $('solutions').onclick = async () => {
     if (!id || saving) return;
-    if (conflict) { status('Сначала сохраните свою версию дерева как копию.'); return; }
+    if (conflict) { status(uiText('Сначала сохраните свою версию дерева как копию.')); return; }
     if ((dirty || !revision || url.searchParams.has('attach')) && !await save()) return;
     location.href = window.designFlow.url('solutions');
   };
@@ -140,7 +140,7 @@
     if (!link || !(url.searchParams.has('draft') || url.searchParams.has('attach')) || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     if (saving) return;
-    if (conflict) { status('Сначала сохраните свою версию дерева как копию.'); return; }
+    if (conflict) { status(uiText('Сначала сохраните свою версию дерева как копию.')); return; }
     if ((dirty || (revision && url.searchParams.has('attach'))) && !await save()) return;
     const target = new URL(link.href);
     // A skipped, untouched stage has no saved tree to attach.

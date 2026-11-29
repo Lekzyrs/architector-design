@@ -210,3 +210,5 @@ main#editor>#doc-outline{grid-column:1;grid-row:2/span 40;align-self:start;posit
 
 body:has(#list:not([hidden])) #back-schema{display:none}
 header #ai-settings{margin-left:auto}
+
+#ui-language {font:inherit; color:inherit; background:white; border:1px solid #bdc9df; border-radius:8px; min-height:40px; padding:4px 6px}

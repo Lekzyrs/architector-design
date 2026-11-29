@@ -125,3 +125,5 @@
 #tree-ai .method-heading h2 {margin:0}
 
 #root-task-title {margin-top:0; overflow-wrap:anywhere}
+:lang(en) #tree-origin::before {content:'Problem'}
+:lang(en) .metrics-page #tree-origin::before {content:'Business goal'}
