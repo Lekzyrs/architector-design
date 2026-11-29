@@ -136,6 +136,9 @@ def main():
                     assert project in page.url
                     expect(page.locator('#title')).to_have_text('Дерево шагов ' + str(width))
                     expect(page.locator('#save')).to_be_hidden()
+                    # With nothing to save, the language selector still sits at the right edge of the header.
+                    header, language = (page.locator(part).bounding_box() for part in ('header', '#ui-language'))
+                    assert header['x'] + header['width'] - language['x'] - language['width'] <= 24, (header, language)
                     expect(page.locator('#design-flow [aria-current=step]')).to_have_text('2Решения')
                     assert project in page.locator('#design-flow a[data-step=document]').get_attribute('href')
                     tree = parse_qs(urlsplit(page.url).query)['id'][0]

@@ -5,6 +5,7 @@ header{flex-wrap:wrap}
 .solution-header #status:empty{display:none}
 .solution-header #save{flex:none;margin-left:auto}
 .solution-header #status:not(:empty)+#save{margin-left:0}
+.solution-header #status:empty+#save[hidden]+#ui-language{margin-left:auto}
 .solution-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px}
 .generate-row{align-items:center}
 .generate-row a{margin-left:8px;font-size:14px}
