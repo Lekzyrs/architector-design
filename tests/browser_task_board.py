@@ -1,0 +1,165 @@
+"""Offline board smoke test with a real canvas, native scene download and PDF image."""
+import json
+import os
+from pathlib import Path
+import sys
+from unittest.mock import patch
+from urllib.parse import urlsplit
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from playwright.sync_api import expect, sync_playwright
+from pypdf import PdfReader
+import serve
+from design_server import DesignServer
+
+
+def main():
+    with patch.object(serve.Handler, 'log_message', lambda *args: None), DesignServer() as server, sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE'))
+        context = browser.new_context(locale='ru-RU', viewport={'width': 1280, 'height': 800})
+        external = []
+        def offline(route):
+            if urlsplit(route.request.url).hostname not in (None, '127.0.0.1'):
+                external.append(route.request.url)
+                route.abort()
+            else:
+                route.continue_()
+        context.route('**/*', offline)
+        page = context.new_page()
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.goto(server.origin)
+        page.locator('#create').click()
+        page.locator('#task-name').fill('Интервью')
+        page.locator('#submit-task').click()
+        page.locator('#open-task-board').click()
+        expect(page.locator('#board-title')).to_have_text('Интервью')
+        canvas = page.locator('.excalidraw__canvas.interactive')
+        expect(canvas).to_be_visible()
+        page.get_by_role('link', name='Дерево проблем', exact=True).click()
+        expect(page.locator('#add-root')).to_be_visible()
+        page.locator('#add-root').click()
+        page.locator('#question-editor textarea').first.fill('Первый вопрос')
+        page.locator('#save').click()
+        expect(page.locator('#status')).to_have_text('Сохранено')
+        page.locator('#open-task-board').click()
+        expect(canvas).to_be_visible()
+        canvas.click(position={'x':300,'y':225})
+        page.locator('label').filter(has=page.locator('[data-testid=toolbar-rectangle]')).click()
+        page.mouse.move(400, 300)
+        page.mouse.down()
+        page.mouse.move(570, 420, steps=8)
+        page.mouse.up()
+        page.keyboard.press('v')
+        page.mouse.click(410, 300)
+        page.keyboard.press('ControlOrMeta+a')
+        expect(page.locator('#fragment')).to_be_enabled()
+        page.locator('#fragment').click()
+        page.locator('#section').select_option('validation')
+        page.locator('#apply').click()
+        expect(page.locator('#feedback')).to_contain_text('добавлен')
+        page.get_by_role('link', name='Показать в документе').click()
+        figure = page.locator('#doc-section-validation .board-figure')
+        expect(figure).to_be_focused()
+        expect(figure.locator('img')).to_be_in_viewport()
+        expect(page.locator('#title')).to_have_value('Интервью')
+        page.locator('#save').click()
+        expect(page.locator('#save-status')).to_have_text('Все изменения сохранены')
+        page.locator('#open-task-board').click()
+        page.get_by_role('link', name='Дизайн-документ', exact=True).click()
+        expect(page.locator('#title')).to_have_value('Интервью')
+        expect(figure.locator('img')).to_be_visible()
+        page.locator('#open-task-board').click()
+        expect(canvas).to_be_visible()
+        page.locator('label').filter(has=page.locator('[data-testid=toolbar-text]')).click()
+        page.mouse.click(650, 340)
+        page.locator('textarea.excalidraw-wysiwyg').fill('Как проверим результат?')
+        page.keyboard.press('Escape')
+        page.keyboard.press('v')
+        page.mouse.click(670, 348)
+        expect(page.locator('#question')).to_be_enabled()
+        page.locator('#question').click()
+        page.locator('#answer').fill('На отдельной неделе.')
+        page.locator('#apply').click()
+        page.get_by_role('link', name='Открыть вопрос', exact=True).click()
+        inspector = page.locator('#question-editor')
+        expect(inspector.get_by_label('Вопрос', exact=True)).to_have_value('Как проверим результат?')
+        expect(inspector.get_by_label('Ответ', exact=True)).to_have_value('На отдельной неделе.')
+        page.locator('#open-task-board').click()
+        page.reload()
+        expect(canvas).to_be_visible()
+        with page.expect_download() as file:
+            page.locator('#board-menu summary').click()
+            page.locator('#download').click()
+        scene = json.loads(Path(file.value.path()).read_text())
+        assert any(el['type'] == 'rectangle' for el in scene['elements'])
+        assert any(el.get('text') == 'Как проверим результат?' for el in scene['elements'])
+        page.locator('#tasks').click()
+        row = page.locator('.task-row').filter(has_text='Интервью')
+        expect(row).to_contain_text('1/2')
+        row.locator('.task-step').nth(3).click()
+        expect(page.locator('#doc-section-validation .board-figure img')).to_be_visible()
+        with page.expect_download() as file:
+            page.locator('#download-pdf').click()
+        assert any(sheet.images for sheet in PdfReader(file.value.path()).pages)
+        page.locator('.board-figure button').click()
+        expect(page.locator('.board-figure')).to_have_count(0)
+        # A native scene can be dropped onto another, initially empty task board.
+        page.locator('#back-list').click()
+        page.locator('#create').click()
+        page.locator('#task-name').fill('Second board')
+        page.locator('#submit-task').click()
+        page.locator('#open-task-board').click()
+        expect(canvas).to_be_visible()
+        with page.expect_download() as file:
+            page.locator('#board-menu summary').click()
+            page.locator('#download').click()
+        assert not json.loads(Path(file.value.path()).read_text())['elements']
+        canvas.evaluate("""(canvas, scene) => {
+            const transfer = new DataTransfer();
+            transfer.items.add(new File([JSON.stringify(scene)], 'interview.excalidraw',
+                {type:'application/vnd.excalidraw+json'}));
+            canvas.dispatchEvent(new DragEvent('drop', {bubbles:true, cancelable:true, dataTransfer:transfer}));
+        }""", scene)
+        expect(page.locator('#board-status')).to_have_text('Сохранено')
+        page.reload()
+        expect(canvas).to_be_visible()
+        with page.expect_download() as file:
+            page.locator('#board-menu summary').click()
+            page.locator('#download').click()
+        imported = json.loads(Path(file.value.path()).read_text())
+        assert {el['id'] for el in scene['elements']} == {el['id'] for el in imported['elements']}
+        for x, y, text in [(350, 220, 'Когда начнём?'), (350, 490, 'Подпись к схеме')]:
+            page.locator('label').filter(has=page.locator('[data-testid=toolbar-text]')).click()
+            page.mouse.click(x, y)
+            page.locator('textarea.excalidraw-wysiwyg').fill(text)
+            page.keyboard.press('Escape')
+        page.keyboard.press('v')
+        canvas.click(position={'x': 1120, 'y': 600})
+        page.keyboard.press('ControlOrMeta+a')
+        page.get_by_role('button', name='Добавить вопросы (3)', exact=True).click()
+        expect(page.locator('#batch-list input')).to_have_count(3)
+        page.locator('#cancel').click()
+        canvas.click(position={'x': 1120, 'y': 600})
+        page.get_by_role('button', name='Выбрать надписи', exact=True).click()
+        checks = page.locator('#batch-list input')
+        expect(checks).to_have_count(3)
+        for check in checks.all():
+            check.uncheck()
+        expect(page.locator('#apply')).to_be_disabled()
+        page.get_by_label('Как проверим результат?', exact=True).check()
+        page.get_by_label('Когда начнём?', exact=True).check()
+        page.locator('#apply').click()
+        expect(page.locator('#feedback')).to_contain_text('Добавлено вопросов: 2.')
+        page.get_by_role('link', name='Открыть дерево', exact=True).click()
+        for text in ('Как проверим результат?', 'Когда начнём?'):
+            expect(page.get_by_role('button', name=text, exact=True)).to_be_visible()
+        expect(page.get_by_role('button', name='Подпись к схеме', exact=True)).to_have_count(0)
+        assert not external, external
+        assert not errors, errors
+        browser.close()
+    print('PASS board drawing, autosave, question, scene export and PDF snapshot')
+
+
+if __name__ == '__main__':
+    main()

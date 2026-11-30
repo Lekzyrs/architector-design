@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Доска задачи</title>
+<link rel="stylesheet" href="/board-sdk/sdk.css"><link rel="stylesheet" href="/task-board.css">
+</head>
+<body>
+<header class="board-header">
+<div class="board-top">
+<a href="/" id="tasks">← К задачам</a><strong id="board-title"></strong>
+<span role="status" id="board-status"></span><button id="retry" hidden>Повторить</button>
+<nav class="board-stages" aria-label="Этапы задачи"><a id="problems" hidden>Дерево проблем</a><a id="document-link" hidden>Дизайн-документ</a></nav>
+<details id="board-menu"><summary aria-label="Ещё действия">⋯</summary><button id="download" disabled>Скачать .excalidraw</button></details>
+</div>
+<div class="board-actions">
+<span id="selection-hint">Выделите надписи или выберите их из списка</span>
+<button id="question" class="quiet">Выбрать надписи</button>
+<button id="fragment" disabled>В документ</button>
+</header>
+<main id="canvas"></main>
+<p id="feedback" role="status" hidden></p>
+<dialog id="transfer"><form>
+<h2 id="transfer-title"></h2>
+<label id="section-label">Раздел документа<select id="section"></select></label>
+<label id="document-text-label" hidden>Текст и ответы<textarea id="document-text" rows="6" disabled></textarea></label>
+<label id="question-label">Вопрос<textarea id="question-text" rows="2"></textarea></label>
+<label id="answer-label">Ответ<textarea id="answer" rows="3"></textarea></label>
+<fieldset id="batch" hidden><legend>Вопросы для переноса</legend><div id="batch-list"></div></fieldset>
+<p id="transfer-error" role="alert"></p>
+<div><button type="button" id="cancel">Отмена</button> <button id="apply" type="submit">Добавить</button></div>
+</form></dialog>
+<script src="/locale-en.js"></script><script src="/locale.js"></script>
+<script>window.EXCALIDRAW_ASSET_PATH = '/board-sdk/';</script>
+<script type="module" src="/task-board.js"></script>
+</body></html>

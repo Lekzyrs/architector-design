@@ -180,5 +180,13 @@
       await restore(initial);
     }
   }
-  start().catch(error => { status(error.message); }).finally(() => { document.body.inert = false; });
+  start().then(() => {
+    if (metrics || url.hash !== '#board-question') return;
+    let recent;
+    try { recent = JSON.parse(sessionStorage.getItem('architect.board-question.' + url.searchParams.get('doc'))); } catch {}
+    if (recent?.tree === id) {
+      document.body.inert = false;
+      if (!tree.openQuestion(recent)) status(uiText('Вопрос изменён или отсутствует в открытой версии дерева.'));
+    }
+  }).catch(error => { status(error.message); }).finally(() => { document.body.inert = false; });
 })();

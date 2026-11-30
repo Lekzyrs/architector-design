@@ -400,6 +400,13 @@ window.problemSpace = function (changed, suggest, metrics = false) {
       $('tree-request').value = '';
       load(nodes);
     },
+    openQuestion({question, answer}) {
+      const matches = roots.filter(node => node.question === question);
+      const item = matches.find(node => node.answer === answer) || (matches.length === 1 && matches[0]);
+      if (!item) return false;
+      select(item, roots, 0, true);
+      return true;
+    },
     updateOrigin,
     value: () => roots
   };

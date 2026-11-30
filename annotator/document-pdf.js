@@ -79,7 +79,8 @@ export async function downloadDocument(title, sections) {
     content.push({text:(index + 1) + '. ' + section.heading, headlineLevel:2, fontSize:15,
       bold:true, margin:[0, 12, 0, 6]});
     if (section.markdown.trim()) content.push(...blocks(window.ChatMarkdown(section.markdown)));
-    else content.push({text:uiText('Не заполнено'), color:'#64748b'});
+    else if (!section.figures?.length) content.push({text:uiText('Не заполнено'), color:'#64748b'});
+    for (const figure of section.figures || []) content.push({image:figure.image, fit:[495, 620], margin:[0, 6, 0, 6]});
     if (section.evidence) content.push({stack:blocks(section.evidence), fontSize:9, color:'#475569', margin:[12, 5, 0, 3]});
   }
   const definition = {

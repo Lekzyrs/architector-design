@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 from urllib.parse import urlsplit
 import webbrowser
+from zipfile import ZipFile
+import task_boards
 
 import codex_chat
 import design_documents
@@ -20,7 +22,7 @@ TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css'}
 ASSETS = {'/' + p.relative_to(WEB).as_posix(): p for p in WEB.rglob('*') if p.suffix in TYPES}
 ASSETS['/'] = WEB / 'design-docs.html'
 ROUTES = {'design-documents': design_documents, 'problem-spaces': problem_spaces,
-          'solution-spaces': solution_spaces, 'metric-trees': metric_trees}
+          'task-boards': task_boards, 'solution-spaces': solution_spaces, 'metric-trees': metric_trees}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -47,7 +49,19 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         try:
             self.local()
-            asset = ASSETS.get(urlsplit(self.path).path)
+            path = urlsplit(self.path).path
+            if path.startswith('/board-sdk/'):
+                name = path.removeprefix('/board-sdk/')
+                mime = {**TYPES, '.woff2':'font/woff2', '.txt':'text/plain'}.get(Path(name).suffix)
+                if mime:
+                    with ZipFile(WEB / 'vendor/excalidraw.zip') as bundle:
+                        try:
+                            asset_bytes = bundle.read(name)
+                        except KeyError:
+                            raise ContractError('Страница не найдена.', 404) from None
+                    self.send(asset_bytes, mime)
+                    return
+            asset = ASSETS.get(path)
             if asset is None:
                 raise ContractError('Страница не найдена.', 404)
             self.send(asset.read_bytes(), TYPES[asset.suffix])

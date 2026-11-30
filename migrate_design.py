@@ -6,7 +6,7 @@ import sqlite3
 from local_workspace import Community
 
 TABLES = ('design_documents', 'design_task_drafts', 'dismissed_tree_tasks',
-          'problem_spaces', 'solution_spaces', 'metric_trees', 'tree_methods')
+          'problem_spaces', 'solution_spaces', 'metric_trees', 'tree_methods', 'task_boards', 'board_figures')
 
 
 def migrate(source, target=None):

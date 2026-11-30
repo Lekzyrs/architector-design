@@ -37,7 +37,20 @@ window.designFlow = (() => {
     }
     return result;
   }
+  function boardUrl(task = state) {
+    const board = new URL('/task-board.html', location.origin);
+    for (const key of ['doc', 'tree', 'metric']) {
+      if (task[key]) board.searchParams.set(key, task[key]);
+    }
+    if (project) board.searchParams.set('project', project);
+    return board;
+  }
   function refresh() {
+    const board = document.getElementById('open-task-board');
+    if (board) {
+      board.hidden = !state.doc;
+      board.href = boardUrl();
+    }
     for (const a of nav.querySelectorAll('a[data-step]')) a.href = url(a.dataset.step);
   }
   const historyPrefix = 'architect.task-visit.';
@@ -97,5 +110,5 @@ window.designFlow = (() => {
   function aiScope() {
     return {task_id:state.doc, task_tree_id:state.tree, task_metric_tree_id:state.metric};
   }
-  return {url, aiScope, resolveTask, treeOpened, documentOpened, lastVisit, remember, historyPrefix};
+  return {url, boardUrl, aiScope, resolveTask, treeOpened, documentOpened, lastVisit, remember, historyPrefix};
 })();

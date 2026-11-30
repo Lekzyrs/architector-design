@@ -140,6 +140,9 @@ def document_overview(db, owner):
         metrics[row['id']] = dict(id=row['id'], title=row['title'], updated=row['updated'],
                                   count=sum(1 for _ in tree_nodes(row['tree'])), revision=row['revision'])
 
+    illustrated = {}
+    for figure in db.execute('SELECT DISTINCT task_id,section FROM board_figures WHERE owner=?', (owner,)):
+        illustrated.setdefault(figure['task_id'], set()).add(figure['section'])
     documents, used_problems, used_metrics = [], set(), set()
     for row in db.execute("""SELECT id,title,revision,updated,sections,task_links FROM design_documents
                              WHERE owner=? ORDER BY updated DESC, id""", (owner,)):
@@ -152,7 +155,7 @@ def document_overview(db, owner):
                               problem=problems.get(tree), metric=metrics.get(metric),
                               missing_problem=bool(tree and tree not in problems),
                               missing_metric=bool(metric and metric not in metrics),
-                              filled=sum(bool(value.strip()) for value in sections.values())))
+                              filled=sum(bool(value.strip()) or key in illustrated.get(row['id'], ()) for key, value in sections.items())))
 
     unlinked = []
     for draft in db.execute('SELECT * FROM design_task_drafts WHERE owner=?', (owner,)):
@@ -284,6 +287,8 @@ def delete_draft_task(db, owner, body):
         db.execute(f'DELETE FROM {table} WHERE owner=? AND id=?', (owner, tree_id))
         removed[kind] = tree_id
     db.execute('DELETE FROM design_task_drafts WHERE owner=? AND id=?', (owner, task_id))
+    from task_boards import remove
+    remove(db, owner, task_id)
     return {'deleted': task_id, 'removed_trees': removed}
 
 
@@ -414,6 +419,9 @@ def request(hub, user, body, action):
             if previous:
                 if previous['owner'] != user['id'] or previous['source_release'] != source:
                     raise ContractError('Идентификатор документа уже используется.', 409)
+                if (action == 'create' and body.get('revision') == 0 and 'sections' in body
+                        and sections != normalize_sections(json.loads(previous['sections']))):
+                    raise ContractError('Документ изменён в другой вкладке. Сохраните свой вариант отдельно или загрузите сохранённую версию.', 409)
                 return {'document': public(previous)}
             draft = db.execute('SELECT * FROM design_task_drafts WHERE owner=? AND id=?', (user['id'], doc_id)).fetchone()
             if action == 'create' and draft and draft['title']:
@@ -432,6 +440,8 @@ def request(hub, user, body, action):
             links = task_links(body.get('task_links', {}))
             if action == 'duplicate':
                 original = owned(db, user, body.get('original_id'))
+                from task_boards import copy as copy_board
+                copy_board(db, user['id'], original['id'], doc_id)
                 saved_links = json.loads(original['task_links'])
                 if links.get('tree_id') == saved_links.get('tree_id') and 'cases' in links:
                     saved_links.update(cases=links['cases'], case_version=links['case_version'])
@@ -460,6 +470,8 @@ def request(hub, user, body, action):
             if type(body.get('revision')) is not int or body['revision'] != row['revision']:
                 raise ContractError('Документ изменён в другой вкладке. Обновите список перед удалением.', 409)
             db.execute('DELETE FROM design_documents WHERE id=? AND owner=?', (row['id'], user['id']))
+            from task_boards import remove
+            remove(db, user['id'], row['id'])
             return {'deleted': row['id']}
         if action == 'save':
             previous = normalize_sections(json.loads(row['sections']))

@@ -50,6 +50,12 @@ class Community:
                 db.execute('CREATE TABLE IF NOT EXISTS tree_methods(owner TEXT NOT NULL, mode TEXT NOT NULL, text TEXT NOT NULL, PRIMARY KEY(owner,mode))')
                 db.execute('CREATE TABLE IF NOT EXISTS metric_trees(id TEXT PRIMARY KEY, owner TEXT NOT NULL, title TEXT NOT NULL, problem TEXT NOT NULL, tree TEXT NOT NULL, revision INTEGER NOT NULL, updated REAL NOT NULL)')
                 db.execute('CREATE TABLE IF NOT EXISTS solution_spaces(tree_id TEXT PRIMARY KEY, content TEXT NOT NULL, version INTEGER NOT NULL)')
+                db.execute('''CREATE TABLE IF NOT EXISTS task_boards(owner TEXT, task_id TEXT, revision INTEGER NOT NULL,
+                              scene TEXT NOT NULL, PRIMARY KEY(owner,task_id))''')
+                db.execute('''CREATE TABLE IF NOT EXISTS board_figures(owner TEXT, task_id TEXT, id TEXT, section TEXT NOT NULL,
+                              png BLOB NOT NULL, PRIMARY KEY(owner,task_id,id))''')
+                db.execute('''CREATE TABLE IF NOT EXISTS board_text_transfers(owner TEXT, task_id TEXT, id TEXT,
+                              PRIMARY KEY(owner,task_id,id))''')
                 with db: yield db
             finally: db.close()
 
