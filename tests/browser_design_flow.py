@@ -65,7 +65,7 @@ def main():
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(executable_path=os.environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE'))
                 for width, height in ((1440, 900), (1024, 768), (390, 844)):
-                    context = browser.new_context(viewport={'width': width, 'height': height}, has_touch=width == 390)
+                    context = browser.new_context(viewport={'width': width, 'height': height}, has_touch=width == 390, locale='ru-RU')
                     page = context.new_page(); errors = []
                     page.on('pageerror', lambda error: errors.append(str(error)))
 

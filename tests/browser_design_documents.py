@@ -20,7 +20,7 @@ def main():
     with patch.object(serve.Handler, 'log_message', lambda *args: None), DesignServer() as server, sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE'))
         for width in (1440, 390):
-            context = browser.new_context(viewport={'width': width, 'height': 900 if width == 1440 else 844}, has_touch=width == 390)
+            context = browser.new_context(viewport={'width': width, 'height': 900 if width == 1440 else 844}, has_touch=width == 390, locale='ru-RU')
             page = context.new_page()
             errors = []
             writes = []
@@ -305,6 +305,21 @@ def main():
             page.get_by_label('Действия с задачей «Задача»').click()
             page.get_by_role('button', name='Удалить задачу «Задача»').click()
             expect(page.locator('#documents')).to_contain_text('пока нет')
+            context.close()
+        # A first visit follows the browser: Russian when the browser lists it, English otherwise.
+        for languages, expected in ((['en-US'], 'en'), (['de-DE', 'en'], 'en'), (['en-US', 'ru'], 'ru'), (['ru-RU'], 'ru')):
+            context = browser.new_context(locale=languages[0])
+            context.add_init_script(f"Object.defineProperty(navigator, 'languages', {{get: () => {languages}}})")
+            page = context.new_page()
+            page.goto(server.origin)
+            expect(page.locator('html')).to_have_attribute('lang', expected)
+            expect(page.locator('#ui-language')).to_have_value(expected)
+            if languages == ['en-US']:
+                # An explicit choice outlives the browser preference.
+                page.locator('#ui-language').select_option('ru')
+                expect(page.get_by_role('heading', name='Задачи', exact=True)).to_be_visible()
+                page.reload()
+                expect(page.locator('html')).to_have_attribute('lang', 'ru')
             context.close()
         browser.close()
     print('PASS: explicit saves, discard/cancel, draft recovery, export, failures, duplicate clicks, deletion, keyboard, 1440/390px')

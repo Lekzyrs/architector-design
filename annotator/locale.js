@@ -4,8 +4,9 @@ const uiLanguage = (() => {
   const key = 'architect.design.language';
   const url = new URL(location.href);
   const requested = url.searchParams.get('lang');
-  let language = 'ru';
-  try { if (localStorage.getItem(key) === 'en') language = 'en'; } catch {}
+  // First visit: Russian for a browser that lists Russian, English for everyone else.
+  let language = navigator.languages.some(tag => /^ru(-|$)/i.test(tag)) ? 'ru' : 'en';
+  try { const saved = localStorage.getItem(key); if (saved === 'ru' || saved === 'en') language = saved; } catch {}
   if (requested === 'ru' || requested === 'en') {
     language = requested;
     try { localStorage.setItem(key, language); } catch {}
