@@ -6,7 +6,7 @@ const scope = {task_id:params.get('doc'), task_tree_id:params.get('tree'), task_
 const status = text => { $('board-status').textContent = text; };
 let api, revision, baseline, previousVersion, previousFiles, previousBackground;
 let dirty = false, saving = null, timer, conflict = false;
-let transfer, feedbackTimer;
+let transfer;
 async function request(action, data = {}) {
   const res = await fetch('/api/task-boards/' + action, {
     method:'POST', headers:{'Content-Type':'application/json', 'X-Architect-Request':'1', 'X-Architect-Language':uiLanguage},
@@ -75,25 +75,20 @@ function onChange(elements, state, files) {
   clearTimeout(timer);
   timer = setTimeout(save, 400);
 }
-function treeUrl() {
-  const target = new URL('/problem-space.html', location.origin);
+function taskUrl(path) {
+  const target = new URL(path, location.origin);
   target.search = params.toString();
   if (scope.task_tree_id) target.searchParams.set('tree', scope.task_tree_id);
   return target;
 }
-function notify(text, questionUrl, linkLabel = 'Открыть вопрос') {
-  clearTimeout(feedbackTimer);
+function notify(text, url, linkLabel) {
   $('feedback').textContent = text;
   $('feedback').hidden = false;
-  if (questionUrl) {
-    const link = document.createElement('a');
-    link.href = questionUrl;
-    link.textContent = uiText(linkLabel);
-    link.onclick = leaveBoard;
-    $('feedback').append(' ', link);
-  } else {
-    feedbackTimer = setTimeout(() => { $('feedback').hidden = true; }, 4500);
-  }
+  const link = document.createElement('a');
+  link.href = url;
+  link.textContent = uiText(linkLabel);
+  link.onclick = leaveBoard;
+  $('feedback').append(' ', link);
 }
 $('retry').onclick = save;
 window.addEventListener('beforeunload', event => { if (dirty || saving) event.preventDefault(); });
@@ -104,7 +99,7 @@ async function leaveBoard(event) {
   const target = event.currentTarget.href;
   if (await save()) location.assign(target);
 }
-$('tasks').onclick = $('problems').onclick = leaveBoard;
+$('tasks').onclick = $('problems').onclick = $('document-link').onclick = leaveBoard;
 $('download').onclick = () => {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([sceneJSON()], {type:'application/json'}));
@@ -158,8 +153,9 @@ $('transfer').querySelector('form').onsubmit = async event => {
       const questions = Array.from($('batch-list').querySelectorAll(':checked'), box => ({question:box.value}));
       const result = await request('question', batch ? {questions} : item);
       scope.task_tree_id = result.tree_id;
-      const target = treeUrl();
+      const target = taskUrl('/problem-space.html');
       $('problems').href = target;
+      $('document-link').href = taskUrl('/design-docs.html');
       if (batch) {
         let message = uiText('Добавлено вопросов: {0}.', result.added);
         const skipped = questions.length - result.added;
@@ -170,7 +166,7 @@ $('transfer').querySelector('form').onsubmit = async event => {
         try {
           sessionStorage.setItem('architect.board-question.' + scope.task_id, JSON.stringify({...item, tree:result.tree_id}));
         } catch {}
-        notify(uiText(result.added === 0 ? 'Вопрос уже есть в дереве.' : 'Вопрос добавлен в дерево проблем.'), target);
+        notify(uiText(result.added === 0 ? 'Вопрос уже есть в дереве.' : 'Вопрос добавлен в дерево проблем.'), target, 'Открыть вопрос');
       }
     } else {
       const image = await exportToBlob({elements:transfer.elements, files:api.getFiles(), mimeType:'image/png',
@@ -182,7 +178,9 @@ $('transfer').querySelector('form').onsubmit = async event => {
         reader.readAsDataURL(image);
       });
       await request('add-figure', {id:transfer.id, section:$('section').value, image:dataURL});
-      notify(uiText('Фрагмент добавлен в раздел документа.'));
+      const target = taskUrl('/design-docs.html');
+      target.hash = 'board-figure-' + transfer.id;
+      notify(uiText('Фрагмент добавлен в раздел документа.'), target, 'Показать в документе');
     }
     $('transfer').close();
   } catch (error) {
@@ -193,8 +191,9 @@ async function start() {
   if (params.has('project')) $('tasks').href = '/?project=' + encodeURIComponent(params.get('project'));
   const {title, scene, revision:version} = await request('get');
   revision = version;
-  $('problems').href = treeUrl();
-  $('problems').hidden = false;
+  $('problems').href = taskUrl('/problem-space.html');
+  $('document-link').href = taskUrl('/design-docs.html');
+  $('problems').hidden = $('document-link').hidden = false;
   $('board-title').textContent = title;
   document.title = title + ' · ' + uiText('Доска');
   const sections = [['problem','Проблема и текущий процесс'], ['target','Цели, таргет и антицели'],

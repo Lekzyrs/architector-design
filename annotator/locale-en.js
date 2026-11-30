@@ -1,5 +1,6 @@
 window.englishMessages = {
   "Дерево проблем": "Problem tree",
+  "Показать в документе": "Show in document",
   "Открыть вопрос": "Open question",
   "Вопрос изменён или отсутствует в открытой версии дерева.": "The question has changed or is missing from this version of the tree.",
   "Доска": "Board",

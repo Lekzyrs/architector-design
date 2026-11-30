@@ -250,6 +250,7 @@
     return (await api('figures', {...window.designFlow.aiScope(), task_id:doc.id}, 'task-boards')).figures;
   }
   let figureLoad = 0;
+  let linkedFigure = location.hash.startsWith('#board-figure-') ? location.hash.slice(1) : null;
   async function showBoardFigures() {
     if (!doc || release || $('editor').hidden) return;
     const taskId = doc.id, token = ++figureLoad;
@@ -261,6 +262,7 @@
         const section = $('doc-section-' + figure.section);
         if (!section) continue;
         const frame = node('figure', '', 'board-figure');
+        frame.id = 'board-figure-' + figure.id;
         const img = new Image();
         img.src = figure.image;
         img.alt = uiText('Фрагмент доски');
@@ -276,6 +278,15 @@
         section.append(frame);
       }
       refreshOutline(key => $('section-' + key).value);
+      if (linkedFigure && taskId === query.get('doc')) {
+        const frame = $(linkedFigure);
+        linkedFigure = null;
+        if (frame) {
+          frame.tabIndex = -1;
+          frame.focus({preventScroll:true});
+          frame.scrollIntoView({block:'center'});
+        }
+      }
     } catch (e) { if (doc?.id === taskId) error(e.message); }
   }
   window.addEventListener('pageshow', e => { if (e.persisted) showBoardFigures(); });
@@ -667,6 +678,8 @@
         catch (error) { if (error.status !== 404) throw error; }
         await create(draftId, links);
       } else await create(undefined, links);
+    }else if(query.has('doc')){
+      await create(query.get('doc'), {tree_id:query.get('tree'), metric_tree_id:query.get('metric')});
     }else await list(query.get('view')==='catalog'?'catalog':'mine');}
   async function login(register){try{await api(register?'register':'login',{username:$('username').value,password:$('password').value},true);$('password').value='';await start();}catch(e){message(e.message);}}
   $('login-form').onsubmit=e=>{e.preventDefault();login(false);};$('register').onclick=()=>{if($('login-form').reportValidity())login(true);};
