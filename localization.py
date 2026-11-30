@@ -4,6 +4,7 @@ from contextvars import ContextVar
 language = ContextVar("design_language", default="ru")
 
 _ENGLISH = {
+    "Выберите вопросы для переноса.": "Select questions to add.",
     "Некорректная сцена Excalidraw.": "Invalid Excalidraw scene.",
     "Выберите фрагмент и раздел документа.": "Select a drawing and a document section.",
     "Доска изменилась в другой вкладке. Скачайте свою версию и обновите страницу.": "The board changed in another tab. Download your version and reload.",

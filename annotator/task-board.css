@@ -14,5 +14,9 @@ dialog label{display:block;margin:12px 0}
 dialog [hidden]{display:none}
 dialog select,dialog textarea{display:block;width:100%;margin-top:6px}
 dialog form>div{text-align:right}
+#batch{min-width:0;margin:12px 0;border:1px solid #d7dfec;border-radius:8px}
+#batch-list{max-height:50dvh;overflow:auto}
+#batch-list label{display:flex;gap:8px;align-items:baseline;overflow-wrap:anywhere;white-space:pre-wrap}
+#batch-list input{flex:none}
 #apply{background:#285bef;color:white} #transfer-error{color:#9e2020}
 @media(max-width:600px){.board-header{gap:4px 8px;padding:6px 8px}.board-header button{font-size:13px}.board-header strong{max-width:55vw}}

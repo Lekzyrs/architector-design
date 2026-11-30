@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 import uuid
@@ -8,6 +9,25 @@ from task_boards import request as boards
 
 
 class BoardTest(unittest.TestCase):
+    def test_batch_questions_are_atomic_and_repeatable(self):
+        with tempfile.TemporaryDirectory() as folder:
+            hub = Community(folder)
+            task = str(uuid.uuid4())
+            documents(hub, LOCAL_USER, {'id': task, 'title': 'Interview'}, 'create-task')
+            def add(**fields):
+                return boards(hub, LOCAL_USER, {'task_id': task, **fields}, 'question')
+            tree = add(question='Why?', answer='For users')['tree_id']
+            with self.assertRaises(ContractError):
+                add(questions=[{'question': 'Rejected with batch'}, {'question': ' '}])
+            questions = [{'question': q} for q in ('Why?', 'When?', 'When?', 'How?')]
+            self.assertEqual(add(questions=questions), {'tree_id': tree, 'added': 2})
+            self.assertEqual(add(questions=questions)['added'], 0)
+            with hub.db() as db:
+                row = db.execute('SELECT tree,revision FROM problem_spaces WHERE id=?', (tree,)).fetchone()
+                self.assertEqual(row['revision'], 2)
+                self.assertEqual([(n['question'], n['answer']) for n in json.loads(row['tree'])],
+                                 [('Why?', 'For users'), ('When?', ''), ('How?', '')])
+
     def test_isolation_conflicts_promotion_and_cleanup(self):
         with tempfile.TemporaryDirectory() as folder:
             hub = Community(folder)

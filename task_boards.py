@@ -70,12 +70,25 @@ def request(hub, user, body, action):
             tree_id = links.get('tree_id') or str(uuid.uuid4())
             if used_by_other_task(db, owner, task, 'tree_id', tree_id):
                 raise ContractError('Сначала отделите общее дерево в списке задач.', 409)
-            question = {'question': body.get('question'), 'answer': body.get('answer', ''), 'children': []}
-            problem_tree([question])
+            items = body.get('questions', [body])
+            if not isinstance(items, list) or not items or not all(isinstance(item, dict) for item in items):
+                raise ContractError('Выберите вопросы для переноса.')
+            questions = problem_tree([{'question': item.get('question'), 'answer': item.get('answer', ''),
+                                       'children': []} for item in items])
             row = db.execute('SELECT tree FROM problem_spaces WHERE owner=? AND id=?', (owner, tree_id)).fetchone()
             nodes = json.loads(row['tree']) if row else []
-            if question not in nodes:
+            pairs = {(node['question'], node['answer']) for node in nodes}
+            titles = {node['question'] for node in nodes}
+            added = 0
+            for question in questions:
+                pair = (question['question'], question['answer'])
+                if pair in pairs or ('questions' in body and not pair[1] and pair[0] in titles):
+                    continue
                 nodes.append(question)
+                pairs.add(pair)
+                titles.add(pair[0])
+                added += 1
+            if added:
                 encoded = json.dumps(nodes, ensure_ascii=False)
                 db.execute("""INSERT INTO problem_spaces(id,owner,title,problem,tree,revision,updated)
                               VALUES(?,?,?,'',?,1,?) ON CONFLICT(id) DO UPDATE SET
@@ -84,7 +97,7 @@ def request(hub, user, body, action):
             if not links.get('tree_id'):
                 bind_tree(db, user, {'doc':task} if sections else
                           {'draft_task':task, 'companion':links.get('metric_tree_id')}, tree_id, False)
-            return {'tree_id': tree_id}
+            return {'tree_id': tree_id, 'added': added}
         if action not in ('add-figure', 'remove-figure'):
             raise ContractError('Маршрут не найден.', 404)
         figure = identity(body.get('id'))

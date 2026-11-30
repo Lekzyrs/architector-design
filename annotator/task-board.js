@@ -52,11 +52,18 @@ function selection(elements, state) {
   for (const el of elements) if (ids.has(el.frameId)) ids.add(el.id);
   return elements.filter(el => !el.isDeleted && (ids.has(el.id) || ids.has(el.containerId)));
 }
+function questionTexts(elements) {
+  return elements.filter(el => !el.isDeleted && el.type === 'text')
+    .map(el => (el.originalText ?? el.text).trim()).filter(Boolean);
+}
 function onChange(elements, state, files) {
   if (!api) return;
   const chosen = selection(elements, state);
   $('fragment').disabled = chosen.length === 0;
-  $('question').disabled = chosen.filter(el => el.type === 'text' && el.text.trim()).length !== 1;
+  const count = questionTexts(chosen.length ? chosen : elements).length;
+  $('question').disabled = count === 0;
+  const label = uiText(!chosen.length && count ? 'Все надписи в вопросы' : count > 1 ? 'В вопросы' : 'В вопрос');
+  if ($('question').textContent !== label) $('question').textContent = label;
   const version = getSceneVersion(elements);
   if (version === previousVersion && files === previousFiles && previousBackground === state.viewBackgroundColor) return;
   previousVersion = version;
@@ -74,14 +81,14 @@ function treeUrl() {
   if (scope.task_tree_id) target.searchParams.set('tree', scope.task_tree_id);
   return target;
 }
-function notify(text, questionUrl) {
+function notify(text, questionUrl, linkLabel = 'Открыть вопрос') {
   clearTimeout(feedbackTimer);
   $('feedback').textContent = text;
   $('feedback').hidden = false;
   if (questionUrl) {
     const link = document.createElement('a');
     link.href = questionUrl;
-    link.textContent = uiText('Открыть вопрос');
+    link.textContent = uiText(linkLabel);
     link.onclick = leaveBoard;
     $('feedback').append(' ', link);
   } else {
@@ -107,20 +114,38 @@ $('download').onclick = () => {
 };
 for (const mode of ['question', 'fragment']) {
   $(mode).onclick = () => {
-    const elements = selection(api.getSceneElements(), api.getAppState());
+    const scene = api.getSceneElements();
+    const elements = selection(scene, api.getAppState());
     transfer = {mode, elements, id:crypto.randomUUID()};
     const question = mode === 'question';
     $('transfer-title').textContent = uiText(question ? 'Добавить в дерево проблем' : 'Добавить фрагмент в документ');
     $('section-label').hidden = question;
-    $('question-label').hidden = $('answer-label').hidden = !question;
-    $('question-text').value = question ? elements.find(el => el.type === 'text' && el.text.trim()).text : '';
-    $('question-text').required = question;
+    const texts = question ? questionTexts(elements.length ? elements : scene) : [];
+    const single = texts.length === 1;
+    $('question-label').hidden = $('answer-label').hidden = !single;
+    $('question-text').value = single ? texts[0] : '';
+    $('question-text').required = single;
+    $('batch').hidden = texts.length < 2;
+    $('batch-list').replaceChildren();
+    if (!$('batch').hidden) {
+      for (const text of texts) {
+        const label = document.createElement('label');
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = true;
+        checkbox.value = text;
+        label.append(checkbox, text);
+        $('batch-list').append(label);
+      }
+    }
+    $('apply').disabled = false;
     $('answer').value = $('transfer-error').textContent = '';
     $('transfer').showModal();
   };
 }
 $('cancel').onclick = () => $('transfer').close();
-$('transfer').oncancel = event => { if ($('apply').disabled) event.preventDefault(); };
+$('batch').onchange = () => { $('apply').disabled = !$('batch').querySelector(':checked'); };
+$('transfer').oncancel = event => { if ($('cancel').disabled) event.preventDefault(); };
 $('transfer').querySelector('form').onsubmit = async event => {
   event.preventDefault();
   if ($('apply').disabled) return;
@@ -129,15 +154,24 @@ $('transfer').querySelector('form').onsubmit = async event => {
     if (!await save()) throw Error($('board-status').textContent);
     if (transfer.mode === 'question') {
       const item = {question:$('question-text').value.trim(), answer:$('answer').value.trim()};
-      const result = await request('question', item);
+      const batch = !$('batch').hidden;
+      const questions = Array.from($('batch-list').querySelectorAll(':checked'), box => ({question:box.value}));
+      const result = await request('question', batch ? {questions} : item);
       scope.task_tree_id = result.tree_id;
       const target = treeUrl();
-      target.hash = 'board-question';
-      try {
-        sessionStorage.setItem('architect.board-question.' + scope.task_id, JSON.stringify({...item, tree:result.tree_id}));
-      } catch {}
       $('problems').href = target;
-      notify(uiText('Вопрос добавлен в дерево проблем.'), target);
+      if (batch) {
+        let message = uiText('Добавлено вопросов: {0}.', result.added);
+        const skipped = questions.length - result.added;
+        if (skipped) message += ' ' + uiText('Уже в дереве: {0}.', skipped);
+        notify(message, target, 'Открыть дерево');
+      } else {
+        target.hash = 'board-question';
+        try {
+          sessionStorage.setItem('architect.board-question.' + scope.task_id, JSON.stringify({...item, tree:result.tree_id}));
+        } catch {}
+        notify(uiText(result.added === 0 ? 'Вопрос уже есть в дереве.' : 'Вопрос добавлен в дерево проблем.'), target);
+      }
     } else {
       const image = await exportToBlob({elements:transfer.elements, files:api.getFiles(), mimeType:'image/png',
         appState:{...api.getAppState(), exportBackground:true, exportEmbedScene:false, exportWithDarkMode:false}});

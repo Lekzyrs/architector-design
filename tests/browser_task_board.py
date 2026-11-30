@@ -113,6 +113,32 @@ def main():
             page.locator('#download').click()
         imported = json.loads(Path(file.value.path()).read_text())
         assert {el['id'] for el in scene['elements']} == {el['id'] for el in imported['elements']}
+        for x, y, text in [(350, 220, 'Когда начнём?'), (350, 490, 'Подпись к схеме')]:
+            page.locator('label').filter(has=page.locator('[data-testid=toolbar-text]')).click()
+            page.mouse.click(x, y)
+            page.locator('textarea.excalidraw-wysiwyg').fill(text)
+            page.keyboard.press('Escape')
+        page.keyboard.press('v')
+        canvas.click(position={'x': 1120, 'y': 600})
+        page.keyboard.press('ControlOrMeta+a')
+        page.get_by_role('button', name='В вопросы', exact=True).click()
+        expect(page.locator('#batch-list input')).to_have_count(3)
+        page.locator('#cancel').click()
+        canvas.click(position={'x': 1120, 'y': 600})
+        page.get_by_role('button', name='Все надписи в вопросы').click()
+        checks = page.locator('#batch-list input')
+        expect(checks).to_have_count(3)
+        for check in checks.all():
+            check.uncheck()
+        expect(page.locator('#apply')).to_be_disabled()
+        page.get_by_label('Как проверим результат?', exact=True).check()
+        page.get_by_label('Когда начнём?', exact=True).check()
+        page.locator('#apply').click()
+        expect(page.locator('#feedback')).to_contain_text('Добавлено вопросов: 2.')
+        page.get_by_role('link', name='Открыть дерево', exact=True).click()
+        for text in ('Как проверим результат?', 'Когда начнём?'):
+            expect(page.get_by_role('button', name=text, exact=True)).to_be_visible()
+        expect(page.get_by_role('button', name='Подпись к схеме', exact=True)).to_have_count(0)
         assert not external, external
         assert not errors, errors
         browser.close()
