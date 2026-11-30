@@ -8,6 +8,7 @@ body{margin:0;height:100dvh;display:flex;flex-direction:column;font:15px system-
 .board-header button:disabled{opacity:.45}
 #canvas{flex:1;min-height:0}
 #feedback{position:fixed;z-index:5;bottom:48px;left:50%;transform:translateX(-50%);background:#23324a;color:white;padding:10px 16px;border-radius:8px}
+#feedback a{color:white;font-weight:600;white-space:nowrap}
 dialog{width:min(440px,95vw);border:1px solid #d7dfec;border-radius:12px;color:inherit}
 dialog label{display:block;margin:12px 0}
 dialog [hidden]{display:none}

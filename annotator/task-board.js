@@ -68,20 +68,36 @@ function onChange(elements, state, files) {
   clearTimeout(timer);
   timer = setTimeout(save, 400);
 }
-function notify(text) {
+function treeUrl() {
+  const target = new URL('/problem-space.html', location.origin);
+  target.search = params.toString();
+  if (scope.task_tree_id) target.searchParams.set('tree', scope.task_tree_id);
+  return target;
+}
+function notify(text, questionUrl) {
   clearTimeout(feedbackTimer);
   $('feedback').textContent = text;
   $('feedback').hidden = false;
-  feedbackTimer = setTimeout(() => { $('feedback').hidden = true; }, 4500);
+  if (questionUrl) {
+    const link = document.createElement('a');
+    link.href = questionUrl;
+    link.textContent = uiText('Открыть вопрос');
+    link.onclick = leaveBoard;
+    $('feedback').append(' ', link);
+  } else {
+    feedbackTimer = setTimeout(() => { $('feedback').hidden = true; }, 4500);
+  }
 }
 $('retry').onclick = save;
 window.addEventListener('beforeunload', event => { if (dirty || saving) event.preventDefault(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
-$('tasks').onclick = async event => {
+async function leaveBoard(event) {
   if (event.ctrlKey || event.metaKey || event.shiftKey) return;
   event.preventDefault();
-  if (await save()) location.assign($('tasks').href);
-};
+  const target = event.currentTarget.href;
+  if (await save()) location.assign(target);
+}
+$('tasks').onclick = $('problems').onclick = leaveBoard;
 $('download').onclick = () => {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([sceneJSON()], {type:'application/json'}));
@@ -112,9 +128,16 @@ $('transfer').querySelector('form').onsubmit = async event => {
   try {
     if (!await save()) throw Error($('board-status').textContent);
     if (transfer.mode === 'question') {
-      const result = await request('question', {question:$('question-text').value.trim(), answer:$('answer').value.trim()});
+      const item = {question:$('question-text').value.trim(), answer:$('answer').value.trim()};
+      const result = await request('question', item);
       scope.task_tree_id = result.tree_id;
-      notify(uiText('Вопрос добавлен в дерево проблем.'));
+      const target = treeUrl();
+      target.hash = 'board-question';
+      try {
+        sessionStorage.setItem('architect.board-question.' + scope.task_id, JSON.stringify({...item, tree:result.tree_id}));
+      } catch {}
+      $('problems').href = target;
+      notify(uiText('Вопрос добавлен в дерево проблем.'), target);
     } else {
       const image = await exportToBlob({elements:transfer.elements, files:api.getFiles(), mimeType:'image/png',
         appState:{...api.getAppState(), exportBackground:true, exportEmbedScene:false, exportWithDarkMode:false}});
@@ -136,6 +159,8 @@ async function start() {
   if (params.has('project')) $('tasks').href = '/?project=' + encodeURIComponent(params.get('project'));
   const {title, scene, revision:version} = await request('get');
   revision = version;
+  $('problems').href = treeUrl();
+  $('problems').hidden = false;
   $('board-title').textContent = title;
   document.title = title + ' · ' + uiText('Доска');
   const sections = [['problem','Проблема и текущий процесс'], ['target','Цели, таргет и антицели'],
