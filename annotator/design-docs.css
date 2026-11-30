@@ -213,3 +213,9 @@ header #ai-settings{margin-left:auto}
 
 #ui-language {font:inherit; color:inherit; background:white; border:1px solid #bdc9df; border-radius:8px; min-height:40px; padding:4px 6px}
 body:not(:has(#list:not([hidden]))) #ui-language{display:none}
+
+#open-task-board,.task-row-actions>a{font:inherit;color:#214fb9;text-decoration:none;padding:6px 10px;white-space:nowrap}
+#open-task-board:hover,.task-row-actions>a:hover{text-decoration:underline}
+.board-figure{margin:14px 0}
+.board-figure img{display:block;max-width:100%;max-height:520px;object-fit:contain}
+.board-figure button{margin-top:6px}

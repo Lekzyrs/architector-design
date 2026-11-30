@@ -4,6 +4,10 @@ from contextvars import ContextVar
 language = ContextVar("design_language", default="ru")
 
 _ENGLISH = {
+    "Некорректная сцена Excalidraw.": "Invalid Excalidraw scene.",
+    "Выберите фрагмент и раздел документа.": "Select a drawing and a document section.",
+    "Доска изменилась в другой вкладке. Скачайте свою версию и обновите страницу.": "The board changed in another tab. Download your version and reload.",
+    "Сначала отделите общее дерево в списке задач.": "Separate the shared tree in the task list first.",
     "Выберите способ подключения AI.": "Choose how to connect AI.",
     "Некорректные настройки модели.": "Invalid model settings.",
     "Укажите HTTPS-адрес API или HTTP-адрес локальной модели. Например: http://localhost:11434/v1": "Enter an HTTPS API URL or an HTTP URL for a local model, such as http://localhost:11434/v1.",

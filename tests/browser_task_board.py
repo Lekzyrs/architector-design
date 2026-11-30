@@ -1,0 +1,111 @@
+"""Offline board smoke test with a real canvas, native scene download and PDF image."""
+import json
+import os
+from pathlib import Path
+import sys
+from unittest.mock import patch
+from urllib.parse import urlsplit
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from playwright.sync_api import expect, sync_playwright
+from pypdf import PdfReader
+import serve
+from design_server import DesignServer
+
+
+def main():
+    with patch.object(serve.Handler, 'log_message', lambda *args: None), DesignServer() as server, sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE'))
+        context = browser.new_context(locale='ru-RU', viewport={'width': 1280, 'height': 800})
+        external = []
+        def offline(route):
+            if urlsplit(route.request.url).hostname not in (None, '127.0.0.1'):
+                external.append(route.request.url)
+                route.abort()
+            else:
+                route.continue_()
+        context.route('**/*', offline)
+        page = context.new_page()
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.goto(server.origin)
+        page.locator('#create').click()
+        page.locator('#task-name').fill('Интервью')
+        page.locator('#submit-task').click()
+        page.locator('#open-task-board').click()
+        expect(page.locator('#board-title')).to_have_text('Интервью')
+        canvas = page.locator('.excalidraw__canvas.interactive')
+        expect(canvas).to_be_visible()
+        canvas.click(position={'x':300,'y':225})
+        page.locator('label').filter(has=page.locator('[data-testid=toolbar-rectangle]')).click()
+        page.mouse.move(400, 300)
+        page.mouse.down()
+        page.mouse.move(570, 420, steps=8)
+        page.mouse.up()
+        page.keyboard.press('v')
+        page.mouse.click(410, 300)
+        page.keyboard.press('ControlOrMeta+a')
+        expect(page.locator('#fragment')).to_be_enabled()
+        page.locator('#fragment').click()
+        page.locator('#section').select_option('validation')
+        page.locator('#apply').click()
+        expect(page.locator('#feedback')).to_contain_text('добавлен')
+        page.locator('label').filter(has=page.locator('[data-testid=toolbar-text]')).click()
+        page.mouse.click(650, 340)
+        page.locator('textarea.excalidraw-wysiwyg').fill('Как проверим результат?')
+        page.keyboard.press('Escape')
+        page.keyboard.press('v')
+        page.mouse.click(670, 348)
+        expect(page.locator('#question')).to_be_enabled()
+        page.locator('#question').click()
+        page.locator('#answer').fill('На отдельной неделе.')
+        page.locator('#apply').click()
+        expect(page.locator('#feedback')).to_contain_text('Вопрос добавлен')
+        page.reload()
+        expect(canvas).to_be_visible()
+        with page.expect_download() as file:
+            page.locator('#download').click()
+        scene = json.loads(Path(file.value.path()).read_text())
+        assert any(el['type'] == 'rectangle' for el in scene['elements'])
+        assert any(el.get('text') == 'Как проверим результат?' for el in scene['elements'])
+        page.locator('#tasks').click()
+        row = page.locator('.task-row').filter(has_text='Интервью')
+        expect(row).to_contain_text('1/1')
+        row.locator('.task-step').nth(3).click()
+        expect(page.locator('#doc-section-validation .board-figure img')).to_be_visible()
+        with page.expect_download() as file:
+            page.locator('#download-pdf').click()
+        assert any(sheet.images for sheet in PdfReader(file.value.path()).pages)
+        page.locator('.board-figure button').click()
+        expect(page.locator('.board-figure')).to_have_count(0)
+        # A native scene can be dropped onto another, initially empty task board.
+        page.locator('#back-list').click()
+        page.locator('#create').click()
+        page.locator('#task-name').fill('Second board')
+        page.locator('#submit-task').click()
+        page.locator('#open-task-board').click()
+        expect(canvas).to_be_visible()
+        with page.expect_download() as file:
+            page.locator('#download').click()
+        assert not json.loads(Path(file.value.path()).read_text())['elements']
+        canvas.evaluate("""(canvas, scene) => {
+            const transfer = new DataTransfer();
+            transfer.items.add(new File([JSON.stringify(scene)], 'interview.excalidraw',
+                {type:'application/vnd.excalidraw+json'}));
+            canvas.dispatchEvent(new DragEvent('drop', {bubbles:true, cancelable:true, dataTransfer:transfer}));
+        }""", scene)
+        expect(page.locator('#board-status')).to_have_text('Сохранено')
+        page.reload()
+        expect(canvas).to_be_visible()
+        with page.expect_download() as file:
+            page.locator('#download').click()
+        imported = json.loads(Path(file.value.path()).read_text())
+        assert {el['id'] for el in scene['elements']} == {el['id'] for el in imported['elements']}
+        assert not external, external
+        assert not errors, errors
+        browser.close()
+    print('PASS board drawing, autosave, question, scene export and PDF snapshot')
+
+
+if __name__ == '__main__':
+    main()

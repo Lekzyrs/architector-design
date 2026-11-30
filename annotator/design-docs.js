@@ -131,7 +131,7 @@
     const links = [...$('doc-outline').querySelectorAll('a')];
     let filled = 0;
     for (const link of links) {
-      const done = !!String(read(link.dataset.key) || '').trim();
+      const done = !!String(read(link.dataset.key) || '').trim() || !!$('doc-section-' + link.dataset.key)?.querySelector('.board-figure');
       filled += done;
       link.classList.toggle('filled', done);
       link.lastChild.textContent = done ? uiText(', заполнено') : uiText(', пусто');
@@ -246,6 +246,40 @@
     if (editable) requestAnimationFrame(refreshSectionViews);
     renderOutline(key => editable ? $('section-' + key).value : data[key], editable);
   }
+  async function boardFigures() {
+    return (await api('figures', {...window.designFlow.aiScope(), task_id:doc.id}, 'task-boards')).figures;
+  }
+  let figureLoad = 0;
+  async function showBoardFigures() {
+    if (!doc || release || $('editor').hidden) return;
+    const taskId = doc.id, token = ++figureLoad;
+    try {
+      const figures = await boardFigures();
+      if (doc?.id !== taskId || token !== figureLoad) return;
+      for (const previous of $('sections').querySelectorAll('.board-figure')) previous.remove();
+      for (const figure of figures) {
+        const section = $('doc-section-' + figure.section);
+        if (!section) continue;
+        const frame = node('figure', '', 'board-figure');
+        const img = new Image();
+        img.src = figure.image;
+        img.alt = uiText('Фрагмент доски');
+        const remove = node('button', uiText('Удалить фрагмент'));
+        remove.onclick = async () => {
+          remove.disabled = true;
+          try {
+            await api('remove-figure', {...window.designFlow.aiScope(), task_id:taskId, id:figure.id}, 'task-boards');
+            await showBoardFigures();
+          } catch (e) { error(e.message); remove.disabled = false; }
+        };
+        frame.append(img, remove);
+        section.append(frame);
+      }
+      refreshOutline(key => $('section-' + key).value);
+    } catch (e) { if (doc?.id === taskId) error(e.message); }
+  }
+  window.addEventListener('pageshow', e => { if (e.persisted) showBoardFigures(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) showBoardFigures(); });
   function updateURL(values) {
     const url = new URL(location.pathname, location.origin);
     if (project) url.searchParams.set('project', project);
@@ -312,7 +346,7 @@
     $('auth').hidden=true;$('list').hidden=true;$('editor').hidden=false;$('title-label').hidden=false;$('title').hidden=false;$('title').value=content.title;$('read-title').hidden=true;
     $('save').hidden=false;$('download-pdf').hidden=false;$('copy').hidden=true;$('publication-info').hidden=!doc.source_release;
     $('publication-info').textContent=doc.source_release?uiText('Личная копия публикации. Ваши изменения не затрагивают оригинал.'):'';
-    renderSections($('sections'),content.sections,true);$('doc-assist').hidden=false;syncSteps(content.task_links || {});assistant.load(content.sources,content.task_links);updateURL(doc.revision?{id:doc.id}:{new:doc.id});$('back-list').textContent=uiText('← К задачам');controls();window.scrollTo(0,0);
+    renderSections($('sections'),content.sections,true);$('doc-assist').hidden=false;syncSteps(content.task_links || {});assistant.load(content.sources,content.task_links);updateURL(doc.revision?{id:doc.id}:{new:doc.id});showBoardFigures();$('back-list').textContent=uiText('← К задачам');controls();window.scrollTo(0,0);
   }
   async function open(id){const result=await api('get',{id});openEditor(result.document);}
   function retryId(kind){const k='architect.design-pending.'+account.id+'.'+kind;let id;try{id=sessionStorage.getItem(k);}catch{}id ||= crypto.randomUUID();try{sessionStorage.setItem(k,id);}catch{}return {id,clear(){try{sessionStorage.removeItem(k);}catch{}}};}
@@ -419,7 +453,9 @@
       });
       actions.append(separate);
     }
-    actions.append(rename, remove);
+    const board = node('a', uiText('Доска'));
+    board.href = window.designFlow.boardUrl(context);
+    actions.append(board, rename, remove);
 
     function addStep(key, status, progress) {
       const cell = node('td');
@@ -595,14 +631,15 @@
     const button = $('download-pdf');
     const data = value();
     const sections = fields.map(([key, heading]) => ({
-      heading, markdown:data.sections[key],
+      key, heading, markdown:data.sections[key],
       evidence:document.querySelector('#doc-section-' + key + ' .section-sources')?.cloneNode(true)
     }));
     const currentId = doc.id;
     button.disabled = true;
     button.textContent = uiText('Подготовка PDF…');
     try {
-      const {downloadDocument} = await import('/document-pdf.js');
+      const [figures, {downloadDocument}] = await Promise.all([boardFigures(), import('/document-pdf.js')]);
+      for (const section of sections) section.figures = figures.filter(f => f.section === section.key);
       await downloadDocument(data.title.trim() || uiText('Дизайн-документ'), sections);
     } catch {
       if (doc?.id === currentId) error(uiText('Не удалось скачать PDF. Повторите попытку.'));

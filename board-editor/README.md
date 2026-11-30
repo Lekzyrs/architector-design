@@ -1,0 +1,1 @@
+The local server serves the prebuilt Excalidraw editor, fonts and language assets from `annotator/vendor/excalidraw.zip`. Starting the application requires only Python. To rebuild the assets, run `npm ci` and `npm run build` in this directory with Node.js and Python 3 available.

@@ -15,3 +15,4 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tests/browser_design_flow.py
       - run: python tests/browser_design_documents.py
+      - run: python tests/browser_task_board.py
