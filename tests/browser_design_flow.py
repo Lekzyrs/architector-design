@@ -84,6 +84,8 @@ def main():
                     task_id = parse_qs(urlsplit(page.url).query)['doc'][0]
                     expect(page.locator('#design-flow [aria-current=step]')).to_have_text('1Проблемы')
                     expect(page.locator('.tree-empty')).to_contain_text('Общие вопросы')
+                    # The language is chosen on the task list: an open task has no selector that would reload it mid-edit.
+                    expect(page.locator('#ui-language')).to_have_count(0)
                     expect(page.locator('.space-actions button')).to_have_text(['Предложить вопросы с AI'])
                     expect(page.locator('.tree-root #add-root')).to_have_text('+ Вопрос')
                     expect(page.locator('#title')).to_be_hidden()
@@ -136,6 +138,7 @@ def main():
                     assert project in page.url
                     expect(page.locator('#title')).to_have_text('Дерево шагов ' + str(width))
                     expect(page.locator('#save')).to_be_hidden()
+                    expect(page.locator('#ui-language')).to_have_count(0)
                     expect(page.locator('#design-flow [aria-current=step]')).to_have_text('2Решения')
                     assert project in page.locator('#design-flow a[data-step=document]').get_attribute('href')
                     tree = parse_qs(urlsplit(page.url).query)['id'][0]
@@ -181,17 +184,20 @@ def main():
                     # All four steps belong to this new task. Save a metric while leaving step three.
                     page.locator('#design-flow a[data-step=metrics]').click()
                     expect(page.locator('#title')).to_be_hidden()
+                    expect(page.locator('#ui-language')).to_have_count(0)
                     expect(page.locator('#tree-origin')).to_contain_text('Дерево шагов ' + str(width))
                     page.locator('#add-root').click()
                     metric_id = parse_qs(urlsplit(page.url).query)['id'][0]
                     page.locator('#design-flow a[data-step=document]').click()
                     expect(page.locator('#save-status')).to_contain_text('ещё не сохранён')
                     draft_url = page.url
+                    expect(page.locator('#ui-language')).to_be_hidden()
                     draft_params = parse_qs(urlsplit(draft_url).query)
                     assert draft_params['new'] == [task_id] and draft_params['tree'] == [tree]
                     assert draft_params['metric'] == [metric_id] and draft_params['project'] == [project]
                     hub = context.new_page()
                     hub.goto(origin + '/design-docs.html')
+                    expect(hub.locator('#ui-language')).to_be_visible()
                     progress = hub.locator('.task-row').filter(has=hub.locator(f'.task-step[href*="{task_id}"]'))
                     expect(progress).to_have_count(1)
                     expect(progress.locator('.task-step').nth(2)).to_have_attribute('href', re.compile(metric_id))
@@ -337,6 +343,8 @@ def main():
                     add_case.click()
                     title_field = page.get_by_role('textbox', name='Кейс 2', exact=True)
                     expect(title_field).to_be_focused()
+                    # On a phone the hint beside «Сохранить кейсы» keeps room for whole words.
+                    assert page.locator('#status').bounding_box()['width'] >= 80, page.locator('#status').bounding_box()
                     page.locator('#save').click()
                     expect(page.locator('#status')).to_have_text('Введите название кейса.')
                     title_field.fill('Ручное согласование')
