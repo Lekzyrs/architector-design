@@ -89,6 +89,7 @@ def main():
         page.reload()
         expect(canvas).to_be_visible()
         with page.expect_download() as file:
+            page.locator('#board-menu summary').click()
             page.locator('#download').click()
         scene = json.loads(Path(file.value.path()).read_text())
         assert any(el['type'] == 'rectangle' for el in scene['elements'])
@@ -111,6 +112,7 @@ def main():
         page.locator('#open-task-board').click()
         expect(canvas).to_be_visible()
         with page.expect_download() as file:
+            page.locator('#board-menu summary').click()
             page.locator('#download').click()
         assert not json.loads(Path(file.value.path()).read_text())['elements']
         canvas.evaluate("""(canvas, scene) => {
@@ -123,6 +125,7 @@ def main():
         page.reload()
         expect(canvas).to_be_visible()
         with page.expect_download() as file:
+            page.locator('#board-menu summary').click()
             page.locator('#download').click()
         imported = json.loads(Path(file.value.path()).read_text())
         assert {el['id'] for el in scene['elements']} == {el['id'] for el in imported['elements']}
@@ -134,11 +137,11 @@ def main():
         page.keyboard.press('v')
         canvas.click(position={'x': 1120, 'y': 600})
         page.keyboard.press('ControlOrMeta+a')
-        page.get_by_role('button', name='В вопросы', exact=True).click()
+        page.get_by_role('button', name='Добавить вопросы (3)', exact=True).click()
         expect(page.locator('#batch-list input')).to_have_count(3)
         page.locator('#cancel').click()
         canvas.click(position={'x': 1120, 'y': 600})
-        page.get_by_role('button', name='Все надписи в вопросы').click()
+        page.get_by_role('button', name='Выбрать надписи', exact=True).click()
         checks = page.locator('#batch-list input')
         expect(checks).to_have_count(3)
         for check in checks.all():

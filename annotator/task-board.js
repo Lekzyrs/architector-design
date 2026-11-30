@@ -60,10 +60,14 @@ function onChange(elements, state, files) {
   if (!api) return;
   const chosen = selection(elements, state);
   $('fragment').disabled = chosen.length === 0;
-  const count = questionTexts(chosen.length ? chosen : elements).length;
+  const selectedTexts = questionTexts(chosen);
+  const count = chosen.length ? selectedTexts.length : questionTexts(elements).length;
   $('question').disabled = count === 0;
-  const label = uiText(!chosen.length && count ? 'Все надписи в вопросы' : count > 1 ? 'В вопросы' : 'В вопрос');
+  const label = chosen.length ? uiText('Добавить вопросы ({0})', count) : uiText('Выбрать надписи');
   if ($('question').textContent !== label) $('question').textContent = label;
+  $('selection-hint').textContent = chosen.length
+    ? uiText('Выделено объектов: {0}', chosen.length)
+    : uiText('Выделите надписи или выберите их из списка');
   const version = getSceneVersion(elements);
   if (version === previousVersion && files === previousFiles && previousBackground === state.viewBackgroundColor) return;
   previousVersion = version;
@@ -106,6 +110,7 @@ $('download').onclick = () => {
   link.download = $('board-title').textContent + '.excalidraw';
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  $('board-menu').open = false;
 };
 for (const mode of ['question', 'fragment']) {
   $(mode).onclick = async () => {
@@ -218,6 +223,8 @@ async function start() {
   $('problems').href = taskUrl('/problem-space.html');
   $('document-link').href = taskUrl('/design-docs.html');
   $('problems').hidden = $('document-link').hidden = false;
+  $('question').textContent = uiText('Выбрать надписи');
+  $('selection-hint').textContent = uiText('Выделите надписи или выберите их из списка');
   $('board-title').textContent = title;
   document.title = title + ' · ' + uiText('Доска');
   const sections = [['problem','Проблема и текущий процесс'], ['target','Цели, таргет и антицели'],

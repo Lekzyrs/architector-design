@@ -7,11 +7,15 @@
 </head>
 <body>
 <header class="board-header">
-<a href="/" id="tasks">← К задачам</a><a id="problems" hidden>Дерево проблем</a><a id="document-link" hidden>Дизайн-документ</a><strong id="board-title"></strong>
-<span role="status" id="board-status"></span>
-<button id="retry" hidden>Повторить</button>
-<button id="download" disabled>Скачать .excalidraw</button>
-<button id="question" disabled>В вопрос</button>
+<div class="board-top">
+<a href="/" id="tasks">← К задачам</a><strong id="board-title"></strong>
+<span role="status" id="board-status"></span><button id="retry" hidden>Повторить</button>
+<nav class="board-stages" aria-label="Этапы задачи"><a id="problems" hidden>Дерево проблем</a><a id="document-link" hidden>Дизайн-документ</a></nav>
+<details id="board-menu"><summary aria-label="Ещё действия">⋯</summary><button id="download" disabled>Скачать .excalidraw</button></details>
+</div>
+<div class="board-actions">
+<span id="selection-hint">Выделите надписи или выберите их из списка</span>
+<button id="question" class="quiet">Выбрать надписи</button>
 <button id="fragment" disabled>В документ</button>
 </header>
 <main id="canvas"></main>

@@ -1,9 +1,22 @@
 *{box-sizing:border-box}
 body{margin:0;height:100dvh;display:flex;flex-direction:column;font:15px system-ui,sans-serif;color:#25324b}
-.board-header{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid #d7dfec}
-.board-header strong{min-width:0;overflow-wrap:anywhere}
+.board-header{border-bottom:1px solid #d7dfec}
+.board-top{display:flex;gap:12px;align-items:center;min-height:56px;padding:7px 16px}
+.board-actions{display:flex;gap:10px;align-items:center;min-height:50px;padding:7px 16px;background:#f8faff;border-top:1px solid #e4eaf3}
+.board-actions #selection-hint{color:#6c7890;font-size:13px}
+.board-actions button{margin-left:auto}
+.board-actions #fragment{margin-left:0}
+.board-actions #question.quiet{background:transparent;border-color:transparent;color:#52617a}
+.board-stages{display:flex;gap:4px;align-items:center;margin-left:auto;white-space:nowrap}
+.board-stages a{padding:8px 11px;border-radius:7px;color:#34425b}
+.board-stages a[aria-current=page]{background:#edf2ff;color:#244fc8;font-weight:600}
+#board-menu{position:relative;flex:none}
+#board-menu summary{list-style:none;cursor:pointer;border:1px solid #c9d4e3;border-radius:7px;padding:5px 10px;font-size:22px;line-height:1.2}
+#board-menu summary::-webkit-details-marker{display:none}
+#board-menu>button{position:absolute;right:0;top:calc(100% + 6px);z-index:10;white-space:nowrap}
+.board-top strong{min-width:0;overflow-wrap:anywhere}
 .board-header a{color:#285bef}
-#board-status{margin-left:auto;color:#52617a;font-size:13px}
+#board-status{color:#52617a;font-size:13px}
 .board-header button,dialog button,dialog select,dialog textarea{font:inherit;border:1px solid #c9d4e3;background:white;color:inherit;padding:7px 10px;border-radius:7px}
 .board-header button:disabled{opacity:.45}
 #canvas{flex:1;min-height:0}
@@ -19,4 +32,4 @@ dialog form>div{text-align:right}
 #batch-list label{display:flex;gap:8px;align-items:baseline;overflow-wrap:anywhere;white-space:pre-wrap}
 #batch-list input{flex:none}
 #apply{background:#285bef;color:white} #transfer-error{color:#9e2020}
-@media(max-width:600px){.board-header{gap:4px 8px;padding:6px 8px}.board-header button{font-size:13px}.board-header strong{max-width:55vw}}
+@media(max-width:700px){.board-top{gap:8px;padding:6px 8px;flex-wrap:wrap}.board-top strong{max-width:42vw;font-size:14px}.board-stages{order:3;width:100%;margin:0;border-top:1px solid #edf0f5;padding-top:4px}.board-stages a{flex:1;text-align:center}.board-actions{gap:5px;padding:6px 8px;flex-wrap:wrap}.board-actions #selection-hint{width:100%}.board-actions button{margin:0;flex:1;font-size:13px}.board-actions #question.quiet{flex:0 0 auto}.board-header button{font-size:13px}}

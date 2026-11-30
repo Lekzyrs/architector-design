@@ -1,5 +1,11 @@
 window.englishMessages = {
   "Дерево проблем": "Problem tree",
+  "Этапы задачи": "Task stages",
+  "Ещё действия": "More actions",
+  "Выберите надписи": "Choose text",
+  "Выделите надписи или выберите их из списка": "Select text or choose it from the list",
+  "Выделено объектов: {0}": "Selected items: {0}",
+  "Добавить вопросы ({0})": "Add questions ({0})",
   "Показать в документе": "Show in document",
   "Добавить текст в документ": "Add text to document",
   "Текст и ответы": "Text and answers",
