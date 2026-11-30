@@ -250,7 +250,7 @@
     return (await api('figures', {...window.designFlow.aiScope(), task_id:doc.id}, 'task-boards')).figures;
   }
   let figureLoad = 0;
-  let linkedFigure = location.hash.startsWith('#board-figure-') ? location.hash.slice(1) : null;
+  let boardTarget = /^(#board-figure-|#doc-section-)/.test(location.hash) ? location.hash.slice(1) : null;
   async function showBoardFigures() {
     if (!doc || release || $('editor').hidden) return;
     const taskId = doc.id, token = ++figureLoad;
@@ -278,13 +278,14 @@
         section.append(frame);
       }
       refreshOutline(key => $('section-' + key).value);
-      if (linkedFigure && taskId === query.get('doc')) {
-        const frame = $(linkedFigure);
-        linkedFigure = null;
-        if (frame) {
-          frame.tabIndex = -1;
-          frame.focus({preventScroll:true});
-          frame.scrollIntoView({block:'center'});
+      if (boardTarget && taskId === query.get('doc')) {
+        const target = $(boardTarget);
+        boardTarget = null;
+        if (target) {
+          const focus = target.querySelector('[contenteditable=true]') || target;
+          if (focus === target) focus.tabIndex = -1;
+          focus.focus({preventScroll:true});
+          focus.scrollIntoView({block:'center'});
         }
       }
     } catch (e) { if (doc?.id === taskId) error(e.message); }

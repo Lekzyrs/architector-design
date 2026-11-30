@@ -2,11 +2,12 @@
 import base64
 import binascii
 import json
+import re
 import time
 import uuid
 
 from block_contracts import ContractError
-from design_documents import SECTIONS, identity
+from design_documents import SECTIONS, identity, normalize_sections, tree_nodes
 from task_context import task_record
 
 
@@ -23,7 +24,7 @@ def task_title(db, owner, body):
 
 
 def remove(db, owner, task_id):
-    for table in ('task_boards', 'board_figures'):
+    for table in ('task_boards', 'board_figures', 'board_text_transfers'):
         db.execute(f'DELETE FROM {table} WHERE owner=? AND task_id=?', (owner, task_id))
 
 
@@ -34,17 +35,62 @@ def copy(db, owner, original, dest):
                   WHERE owner=? AND task_id=? ORDER BY rowid''', (dest, owner, original))
 
 
+def text_preview(db, owner, links, labels):
+    if not isinstance(labels, list) or not labels or not all(isinstance(v, str) and v.strip() for v in labels):
+        raise ContractError('Выберите надписи на доске.')
+    answers = {label: [] for label in labels}
+    row = db.execute('SELECT tree FROM problem_spaces WHERE owner=? AND id=?', (owner, links.get('tree_id'))).fetchone()
+    if row:
+        for node in tree_nodes(row['tree']):
+            matches = answers.get(node['question'].strip())
+            answer = node['answer'].strip()
+            if matches is not None and answer and answer not in matches:
+                matches.append(answer)
+    return '\n\n'.join('\n'.join([label, *answers[label]]) for label in labels)
+
+
+def append_text(db, owner, task, title, links, sections, body):
+    section, text = body.get('section'), body.get('text')
+    if section not in SECTIONS or not isinstance(text, str) or not text.strip():
+        raise ContractError('Выберите текст и раздел документа.')
+    transfer = identity(body.get('id'))
+    inserted = db.execute('INSERT OR IGNORE INTO board_text_transfers VALUES(?,?,?)', (owner, task, transfer))
+    if not inserted.rowcount:
+        return
+    # The document stores Markdown. Keep canvas punctuation and line breaks literal.
+    escaped = re.sub(r'([\\`*_\[\]<>~|&#])', r'\\\1', text.strip())
+    escaped = re.sub(r'^( *)([-+=]|\d+[.)])(?=\s|$)', lambda m: m[1] + m[2][:-1] + '\\' + m[2][-1], escaped, flags=re.M)
+    addition = '\n'.join(line + '  ' if line else '' for line in escaped.splitlines()).rstrip()
+    values = normalize_sections(sections) if sections else dict.fromkeys(SECTIONS, '')
+    values[section] += ('\n\n' if values[section] else '') + addition
+    encoded = json.dumps(values, ensure_ascii=False)
+    if sections:
+        db.execute('UPDATE design_documents SET sections=?,revision=revision+1,updated=? WHERE owner=? AND id=?',
+                   (encoded, time.time(), owner, task))
+    else:
+        stages = {k: links[k] for k in ('tree_id', 'metric_tree_id') if links.get(k)}
+        db.execute('INSERT INTO design_documents(id,owner,title,sections,revision,updated,task_links) VALUES(?,?,?,?,1,?,?)',
+                   (task, owner, title, encoded, time.time(), json.dumps(stages)))
+        db.execute('DELETE FROM design_task_drafts WHERE owner=? AND id=?', (owner, task))
+
+
 def request(hub, user, body, action):
     task = identity(body.get('task_id'))
     owner = user['id']
     key = (owner, task)
     with hub.db() as db:
-        db.execute('BEGIN' if action in ('get', 'figures') else 'BEGIN IMMEDIATE')
+        db.execute('BEGIN' if action in ('get', 'figures', 'text-preview') else 'BEGIN IMMEDIATE')
         if action == 'figures':
             return {'figures': [dict(id=r['id'], section=r['section'], image='data:image/png;base64,' +
                                 base64.b64encode(r['png']).decode('ascii')) for r in db.execute(
                 'SELECT id, section, png FROM board_figures WHERE owner=? AND task_id=? ORDER BY rowid', key)]}
         title = task_title(db, owner, body)
+        if action in ('text-preview', 'add-text'):
+            _, links, sections = task_record(db, owner, body)
+            if action == 'text-preview':
+                return {'text': text_preview(db, owner, links, body.get('labels'))}
+            append_text(db, owner, task, title, links, sections, body)
+            return {}
         if action == 'get':
             row = db.execute('SELECT revision, scene FROM task_boards WHERE owner=? AND task_id=?', key).fetchone()
             return {'title': title, 'revision': row['revision'] if row else 0,

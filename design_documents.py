@@ -419,6 +419,9 @@ def request(hub, user, body, action):
             if previous:
                 if previous['owner'] != user['id'] or previous['source_release'] != source:
                     raise ContractError('Идентификатор документа уже используется.', 409)
+                if (action == 'create' and body.get('revision') == 0 and 'sections' in body
+                        and sections != normalize_sections(json.loads(previous['sections']))):
+                    raise ContractError('Документ изменён в другой вкладке. Сохраните свой вариант отдельно или загрузите сохранённую версию.', 409)
                 return {'document': public(previous)}
             draft = db.execute('SELECT * FROM design_task_drafts WHERE owner=? AND id=?', (user['id'], doc_id)).fetchone()
             if action == 'create' and draft and draft['title']:

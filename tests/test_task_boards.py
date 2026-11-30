@@ -9,6 +9,25 @@ from task_boards import request as boards
 
 
 class BoardTest(unittest.TestCase):
+    def test_board_text_and_saved_answers_go_into_document_field(self):
+        with tempfile.TemporaryDirectory() as folder:
+            hub = Community(folder)
+            task = str(uuid.uuid4())
+            documents(hub, LOCAL_USER, {'id': task, 'title': 'Interview'}, 'create-task')
+            def board(action, **fields):
+                return boards(hub, LOCAL_USER, {'task_id':task, **fields}, action)
+            tree = board('question', question='Сколько пользователей?', answer='Около 500.')['tree_id']
+            preview = board('text-preview', labels=['Сколько пользователей?', 'Срок запуска'])
+            self.assertEqual(preview['text'], 'Сколько пользователей?\nОколо 500.\n\nСрок запуска')
+            transfer = str(uuid.uuid4())
+            body = {'id':transfer, 'section':'validation', 'text':preview['text']}
+            board('add-text', **body)
+            board('add-text', **body)
+            result = documents(hub, LOCAL_USER, {'id':task}, 'get')['document']
+            self.assertEqual(result['revision'], 1)
+            self.assertEqual(result['task_links']['tree_id'], tree)
+            self.assertEqual(result['sections']['validation'], 'Сколько пользователей?  \nОколо 500.  \n\nСрок запуска')
+
     def test_batch_questions_are_atomic_and_repeatable(self):
         with tempfile.TemporaryDirectory() as folder:
             hub = Community(folder)

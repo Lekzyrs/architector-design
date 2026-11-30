@@ -108,12 +108,15 @@ $('download').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
 for (const mode of ['question', 'fragment']) {
-  $(mode).onclick = () => {
+  $(mode).onclick = async () => {
     const scene = api.getSceneElements();
     const elements = selection(scene, api.getAppState());
-    transfer = {mode, elements, id:crypto.randomUUID()};
+    const isText = mode === 'fragment' && elements.length > 0 && elements.every(el => el.type === 'text');
+    const current = {mode:isText ? 'text' : mode, elements, id:crypto.randomUUID()};
+    transfer = current;
     const question = mode === 'question';
-    $('transfer-title').textContent = uiText(question ? 'Добавить в дерево проблем' : 'Добавить фрагмент в документ');
+    const documentTitle = isText ? 'Добавить текст в документ' : 'Добавить фрагмент в документ';
+    $('transfer-title').textContent = uiText(question ? 'Добавить в дерево проблем' : documentTitle);
     $('section-label').hidden = question;
     const texts = question ? questionTexts(elements.length ? elements : scene) : [];
     const single = texts.length === 1;
@@ -133,9 +136,24 @@ for (const mode of ['question', 'fragment']) {
         $('batch-list').append(label);
       }
     }
-    $('apply').disabled = false;
+    $('document-text-label').hidden = !isText;
+    $('document-text').disabled = true;
+    $('document-text').required = isText;
+    $('document-text').value = '';
+    $('apply').disabled = isText;
     $('answer').value = $('transfer-error').textContent = '';
     $('transfer').showModal();
+    if (isText) {
+      try {
+        const ordered = [...elements].sort((a, b) => a.y - b.y || a.x - b.x);
+        const {text} = await request('text-preview', {labels:questionTexts(ordered)});
+        if (transfer !== current || !$('transfer').open) return;
+        $('document-text').value = text;
+        $('document-text').disabled = $('apply').disabled = false;
+      } catch (error) {
+        if (transfer === current) $('transfer-error').textContent = error.message;
+      }
+    }
   };
 }
 $('cancel').onclick = () => $('transfer').close();
@@ -168,6 +186,12 @@ $('transfer').querySelector('form').onsubmit = async event => {
         } catch {}
         notify(uiText(result.added === 0 ? 'Вопрос уже есть в дереве.' : 'Вопрос добавлен в дерево проблем.'), target, 'Открыть вопрос');
       }
+    } else if (transfer.mode === 'text') {
+      const section = $('section').value;
+      await request('add-text', {id:transfer.id, section, text:$('document-text').value});
+      const target = taskUrl('/design-docs.html');
+      target.hash = 'doc-section-' + section;
+      notify(uiText('Текст добавлен в раздел документа.'), target, 'Показать в документе');
     } else {
       const image = await exportToBlob({elements:transfer.elements, files:api.getFiles(), mimeType:'image/png',
         appState:{...api.getAppState(), exportBackground:true, exportEmbedScene:false, exportWithDarkMode:false}});
