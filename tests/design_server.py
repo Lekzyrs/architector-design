@@ -10,7 +10,7 @@ class DesignServer:
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         self.patch = patch('project_store.ROOT', self.root); self.patch.start()
-        self.server = serve.ThreadingHTTPServer(('127.0.0.1',0),serve.Handler)
+        self.server = serve.Server(('127.0.0.1',0),serve.Handler)
         self.origin = f'http://127.0.0.1:{self.server.server_port}'
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True);self.thread.start()
         return self
