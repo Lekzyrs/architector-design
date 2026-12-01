@@ -24,7 +24,7 @@ def task_title(db, owner, body):
 
 
 def remove(db, owner, task_id):
-    for table in ('task_boards', 'board_figures', 'board_text_transfers'):
+    for table in ('task_boards', 'board_figures', 'board_text_transfers', 'board_files'):
         db.execute(f'DELETE FROM {table} WHERE owner=? AND task_id=?', (owner, task_id))
 
 
@@ -33,6 +33,18 @@ def copy(db, owner, original, dest):
                   WHERE owner=? AND task_id=?''', (dest, owner, original))
     db.execute('''INSERT INTO board_figures SELECT owner, ?, id, section, png FROM board_figures
                   WHERE owner=? AND task_id=? ORDER BY rowid''', (dest, owner, original))
+    db.execute('''INSERT INTO board_files SELECT owner, ?, id, data FROM board_files
+                  WHERE owner=? AND task_id=?''', (dest, owner, original))
+
+
+def scene_files(db, key, scene):
+    """Pictures the scene shows. Older scenes may still hold them inline."""
+    used = {el.get('fileId') for el in scene['elements'] if isinstance(el, dict)}
+    files = dict(scene.get('files') or {})
+    for row in db.execute('SELECT id, data FROM board_files WHERE owner=? AND task_id=?', key):
+        if row['id'] in used:
+            files[row['id']] = json.loads(row['data'])
+    return files
 
 
 def text_preview(db, owner, links, labels):
@@ -93,16 +105,27 @@ def request(hub, user, body, action):
             return {}
         if action == 'get':
             row = db.execute('SELECT revision, scene FROM task_boards WHERE owner=? AND task_id=?', key).fetchone()
-            return {'title': title, 'revision': row['revision'] if row else 0,
-                    'scene': json.loads(row['scene']) if row else None}
+            scene = json.loads(row['scene']) if row else None
+            if scene:
+                scene['files'] = scene_files(db, key, scene)
+            return {'title': title, 'revision': row['revision'] if row else 0, 'scene': scene}
         if action == 'save':
             scene, version = body.get('scene'), body.get('revision')
             if (type(version) is not int or version < 0 or not isinstance(scene, dict)
                     or scene.get('type') != 'excalidraw' or not isinstance(scene.get('elements'), list)
                     or not isinstance(scene.get('files', {}), dict) or not isinstance(scene.get('appState', {}), dict)):
                 raise ContractError('Некорректная сцена Excalidraw.')
-            content = json.dumps(scene, ensure_ascii=False, separators=(',', ':'))
+            files = scene.get('files', {})
+            if not all(isinstance(data, dict) and isinstance(data.get('dataURL'), str) for data in files.values()):
+                raise ContractError('Некорректная сцена Excalidraw.')
             row = db.execute('SELECT revision,scene FROM task_boards WHERE owner=? AND task_id=?', key).fetchone()
+            # A picture is stored once: later saves send only pictures the server does not have yet.
+            # Excalidraw names a picture by its content, so an id never changes its data.
+            previous = json.loads(row['scene']).get('files') or {} if row else {}
+            for file_id, data in {**previous, **files}.items():
+                db.execute('INSERT OR IGNORE INTO board_files VALUES(?,?,?,?)',
+                           (*key, file_id, json.dumps(data, ensure_ascii=False, separators=(',', ':'))))
+            content = json.dumps({**scene, 'files': {}}, ensure_ascii=False, separators=(',', ':'))
             if row and row['scene'] == content:
                 return {'revision': row['revision']}
             if version != (row['revision'] if row else 0):

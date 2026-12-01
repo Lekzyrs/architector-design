@@ -115,6 +115,12 @@ def main():
             page.locator('#board-menu summary').click()
             page.locator('#download').click()
         assert not json.loads(Path(file.value.path()).read_text())['elements']
+        # The dropped scene has a picture. It is saved once, later changes do not send it again.
+        picture = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+        scene['files'] = {'picture': {'id': 'picture', 'mimeType': 'image/png', 'dataURL': picture, 'created': 1}}
+        shape = next(el for el in scene['elements'] if el['type'] == 'rectangle')
+        scene['elements'].append({**shape, 'id': 'picture-element', 'type': 'image', 'fileId': 'picture', 'status': 'saved',
+                                  'scale': [1, 1], 'x': shape['x'] + 400, 'boundElements': []})
         canvas.evaluate("""(canvas, scene) => {
             const transfer = new DataTransfer();
             transfer.items.add(new File([JSON.stringify(scene)], 'interview.excalidraw',
@@ -129,6 +135,14 @@ def main():
             page.locator('#download').click()
         imported = json.loads(Path(file.value.path()).read_text())
         assert {el['id'] for el in scene['elements']} == {el['id'] for el in imported['elements']}
+        assert imported['files']['picture']['dataURL'] == picture
+        with page.expect_response(lambda r: r.url.endswith('/api/task-boards/save')) as saved:
+            canvas.click(position={'x': 1120, 'y': 600})
+            page.keyboard.press('ControlOrMeta+a')
+            page.keyboard.press('ArrowDown')
+        body = saved.value.request.post_data
+        assert '"picture-element"' in body and 'dataURL' not in body, body[:300]
+        page.keyboard.press('Escape')
         for x, y, text in [(350, 220, 'Когда начнём?'), (350, 490, 'Подпись к схеме')]:
             page.locator('label').filter(has=page.locator('[data-testid=toolbar-text]')).click()
             page.mouse.click(x, y)
