@@ -95,6 +95,15 @@ function notify(text, url, linkLabel) {
   $('feedback').append(' ', link);
 }
 $('retry').onclick = save;
+// On a phone the stage links move into the ⋯ menu so the header leaves room for the canvas.
+const phone = matchMedia('(max-width: 700px)');
+function placeStages() {
+  const stages = document.querySelector('.board-stages');
+  if (phone.matches) $('menu-items').prepend(stages);
+  else $('board-menu').before(stages);
+}
+phone.addEventListener('change', placeStages);
+placeStages();
 window.addEventListener('beforeunload', event => { if (dirty || saving) event.preventDefault(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 async function leaveBoard(event) {
