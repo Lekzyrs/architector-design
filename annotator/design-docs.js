@@ -282,7 +282,8 @@
         const target = $(boardTarget);
         boardTarget = null;
         if (target) {
-          const focus = target.querySelector('[contenteditable=true]') || target;
+          // The section keeps a hidden Markdown editor before the visible one.
+          const focus = [...target.querySelectorAll('[contenteditable=true]')].find(el => el.offsetParent) || target;
           if (focus === target) focus.tabIndex = -1;
           focus.focus({preventScroll:true});
           focus.scrollIntoView({block:'center'});

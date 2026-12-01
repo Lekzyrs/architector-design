@@ -155,6 +155,28 @@ def main():
         for text in ('Как проверим результат?', 'Когда начнём?'):
             expect(page.get_by_role('button', name=text, exact=True)).to_be_visible()
         expect(page.get_by_role('button', name='Подпись к схеме', exact=True)).to_have_count(0)
+        # Text keeps its lines in the chosen section, and the link opens that section in the editor.
+        page.goto(server.origin)
+        page.locator('#create').click()
+        page.locator('#task-name').fill('Текст в документ')
+        page.locator('#submit-task').click()
+        page.locator('#open-task-board').click()
+        expect(canvas).to_be_visible()
+        page.locator('label').filter(has=page.locator('[data-testid=toolbar-text]')).click()
+        page.mouse.click(650, 340)
+        page.locator('textarea.excalidraw-wysiwyg').fill('ndcg\nmasked logloss')
+        page.keyboard.press('Escape')
+        page.keyboard.press('v')
+        page.mouse.click(670, 348)
+        page.locator('#fragment').click()
+        expect(page.locator('#document-text')).to_have_value('ndcg\nmasked logloss')
+        page.locator('#section').select_option('model_training')
+        page.locator('#apply').click()
+        page.get_by_role('link', name='Показать в документе').click()
+        added = page.locator('#doc-section-model_training .toastui-editor-ww-container [contenteditable=true]')
+        expect(added.locator('p')).to_have_text(['ndcg', 'masked logloss'])
+        expect(added).to_be_focused()
+        expect(added).to_be_in_viewport()
         assert not external, external
         assert not errors, errors
         browser.close()
