@@ -439,6 +439,7 @@
         try {
           localStorage.removeItem('architect.design-document.' + account.id + '.' + result.deleted);
           localStorage.removeItem(window.designFlow.historyPrefix + result.deleted);
+          localStorage.removeItem('architect.board-view.' + result.deleted);
           for (const [kind, id] of Object.entries(result.removed_trees || {})) {
             const prefix = kind === 'problem' ? 'architect.problem-space' : 'architect.metric-tree';
             localStorage.removeItem(prefix + '.draft.' + id);

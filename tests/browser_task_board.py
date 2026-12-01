@@ -86,8 +86,14 @@ def main():
         expect(inspector.get_by_label('Вопрос', exact=True)).to_have_value('Как проверим результат?')
         expect(inspector.get_by_label('Ответ', exact=True)).to_have_value('На отдельной неделе.')
         page.locator('#open-task-board').click()
+        expect(canvas).to_be_visible()
+        page.locator('.zoom-out-button').click()
+        zoom = page.locator('.reset-zoom-button')
+        expect(zoom).to_have_text('90%')
         page.reload()
         expect(canvas).to_be_visible()
+        # The board opens at the zoom and position it was left at.
+        expect(zoom).to_have_text('90%')
         with page.expect_download() as file:
             page.locator('#board-menu summary').click()
             page.locator('#download').click()
