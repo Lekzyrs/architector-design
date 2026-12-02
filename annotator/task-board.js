@@ -7,6 +7,13 @@ const status = text => { $('board-status').textContent = text; };
 let api, revision, baseline, previousVersion, previousFiles, previousBackground;
 let dirty = false, saving = null, timer, conflict = false;
 let transfer;
+const viewKey = 'architect.board-view.' + scope.task_id;
+function savedView() {
+  try {
+    const {scrollX, scrollY, zoom} = JSON.parse(localStorage.getItem(viewKey));
+    if ([scrollX, scrollY, zoom].every(Number.isFinite) && zoom > 0) return {scrollX, scrollY, zoom:{value:zoom}};
+  } catch {}
+}
 async function request(action, data = {}) {
   const res = await fetch('/api/task-boards/' + action, {
     method:'POST', headers:{'Content-Type':'application/json', 'X-Architect-Request':'1', 'X-Architect-Language':uiLanguage},
@@ -117,6 +124,12 @@ function notify(text, url, linkLabel) {
 $('retry').onclick = save;
 window.addEventListener('beforeunload', event => { if (dirty || saving) event.preventDefault(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+// Position and zoom stay in this browser, so moving around the board never changes its saved version.
+window.addEventListener('pagehide', () => {
+  if (!api) return;
+  const {scrollX, scrollY, zoom} = api.getAppState();
+  try { localStorage.setItem(viewKey, JSON.stringify({scrollX, scrollY, zoom:zoom.value})); } catch {}
+});
 async function leaveBoard(event) {
   if (event.ctrlKey || event.metaKey || event.shiftKey) return;
   event.preventDefault();
@@ -251,8 +264,10 @@ async function start() {
   const sections = [['problem','Проблема и текущий процесс'], ['target','Цели, таргет и антицели'],
     ['metric_validation','Метрики'], ['dataset','Датасет'], ['validation','Валидация'], ['model_training','Решение, альтернативы и обучение']];
   for (const [key, label] of sections) $('section').add(new Option(uiText(label), key));
+  const view = savedView();
   mountBoard($('canvas'), {langCode:uiLanguage === 'en' ? 'en' : 'ru-RU', name:title,
-    initialData:scene ? {...scene, scrollToContent:true} : undefined, validateEmbeddable:() => false,
+    initialData:scene ? {...scene, appState:{...scene.appState, ...view}, scrollToContent:!view} : undefined,
+    validateEmbeddable:() => false,
     excalidrawAPI:instance => { api = instance; $('download').disabled = false; }, onChange});
 }
 start().catch(error => status(error.message));
