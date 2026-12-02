@@ -21,6 +21,8 @@ WEB = Path(__file__).resolve().parent / 'annotator'
 TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css'}
 ASSETS = {'/' + p.relative_to(WEB).as_posix(): p for p in WEB.rglob('*') if p.suffix in TYPES}
 ASSETS['/'] = WEB / 'design-docs.html'
+# Board saves send new pictures in parts of up to 8 MB, a document figure is one PNG.
+MAX_BODY = 32 * 1024 * 1024
 ROUTES = {'design-documents': design_documents, 'problem-spaces': problem_spaces,
           'task-boards': task_boards, 'solution-spaces': solution_spaces, 'metric-trees': metric_trees}
 
@@ -33,15 +35,27 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get('Origin') not in (None, 'http://' + host):
             raise ContractError('Запрос разрешён только из этого приложения.', 403)
 
-    def send(self, body, mime, status=200):
+    def send(self, body, mime, status=200, cache='no-store', etag=None):
         self.send_response(status)
         self.send_header('Content-Type', mime + '; charset=utf-8')
         self.send_header('Content-Length', str(len(body)))
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('X-Frame-Options', 'DENY')
-        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Cache-Control', cache)
+        if etag:
+            self.send_header('ETag', etag)
         self.end_headers()
         self.wfile.write(body)
+
+    def static(self, etag, read, mime):
+        # The browser keeps app files and asks before each use, so an updated app shows up at once.
+        if etag in (tag.strip() for tag in self.headers.get('If-None-Match', '').split(',')):
+            self.send_response(304)
+            self.send_header('ETag', etag)
+            self.send_header('Cache-Control', 'no-cache')
+            self.end_headers()
+            return
+        self.send(read(), mime, cache='no-cache', etag=etag)
 
     def json(self, value, status=200):
         self.send(json.dumps(value, ensure_ascii=False).encode(), 'application/json', status)
@@ -56,15 +70,16 @@ class Handler(BaseHTTPRequestHandler):
                 if mime:
                     with ZipFile(WEB / 'vendor/excalidraw.zip') as bundle:
                         try:
-                            asset_bytes = bundle.read(name)
+                            info = bundle.getinfo(name)
                         except KeyError:
                             raise ContractError('Страница не найдена.', 404) from None
-                    self.send(asset_bytes, mime)
+                        self.static(f'"{info.CRC:08x}-{info.file_size:x}"', lambda: bundle.read(info), mime)
                     return
             asset = ASSETS.get(path)
             if asset is None:
                 raise ContractError('Страница не найдена.', 404)
-            self.send(asset.read_bytes(), TYPES[asset.suffix])
+            stat = asset.stat()
+            self.static(f'"{stat.st_mtime_ns:x}-{stat.st_size:x}"', asset.read_bytes, TYPES[asset.suffix])
         except ContractError as exc:
             self.json({'error': translate(str(exc))}, exc.status)
 
@@ -86,6 +101,8 @@ class Handler(BaseHTTPRequestHandler):
             size = int(self.headers.get('Content-Length', 0))
             if size <= 0:
                 raise ContractError('Пустой запрос.')
+            if size > MAX_BODY:
+                raise ContractError('Запрос слишком большой.', 413)
             self.connection.settimeout(100)
             body = json.loads(self.rfile.read(size))
             if not isinstance(body, dict):

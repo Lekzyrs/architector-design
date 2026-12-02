@@ -56,6 +56,8 @@ class Community:
                               png BLOB NOT NULL, PRIMARY KEY(owner,task_id,id))''')
                 db.execute('''CREATE TABLE IF NOT EXISTS board_text_transfers(owner TEXT, task_id TEXT, id TEXT,
                               PRIMARY KEY(owner,task_id,id))''')
+                db.execute('''CREATE TABLE IF NOT EXISTS board_files(owner TEXT, task_id TEXT, id TEXT, data TEXT NOT NULL,
+                              PRIMARY KEY(owner,task_id,id))''')
                 with db: yield db
             finally: db.close()
 

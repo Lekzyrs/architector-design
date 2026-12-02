@@ -19,6 +19,24 @@ async function request(action, data = {}) {
 function sceneJSON() {
   return serializeAsJSON(api.getSceneElements(), api.getAppState(), api.getFiles(), 'local');
 }
+// Pictures the server already has. A save sends the scene without pictures plus the new ones, in parts.
+let savedFiles = new Set();
+const FILE_BATCH = 8 * 1024 * 1024;
+function sceneData() {
+  return serializeAsJSON(api.getSceneElements(), api.getAppState(), {}, 'local');
+}
+function unsavedFiles() {
+  const used = new Set(api.getSceneElements().map(el => el.fileId).filter(Boolean));
+  const batch = {};
+  let size = 0;
+  for (const [id, file] of Object.entries(api.getFiles())) {
+    if (!used.has(id) || savedFiles.has(id)) continue;
+    if (size && size + file.dataURL.length > FILE_BATCH) break;
+    batch[id] = file;
+    size += file.dataURL.length;
+  }
+  return batch;
+}
 function save() {
   clearTimeout(timer);
   if (saving) return saving;
@@ -26,14 +44,16 @@ function save() {
   saving = (async () => {
     try {
       while (dirty) {
-        const scene = sceneJSON();
-        if (scene !== baseline) {
+        const scene = sceneData();
+        const files = unsavedFiles();
+        if (scene !== baseline || Object.keys(files).length) {
           status(uiText('Сохранение…'));
-          const result = await request('save', {scene:JSON.parse(scene), revision});
+          const result = await request('save', {scene:{...JSON.parse(scene), files}, revision});
           revision = result.revision;
           baseline = scene;
+          for (const id in files) savedFiles.add(id);
         }
-        dirty = sceneJSON() !== baseline;
+        dirty = sceneData() !== baseline || Object.keys(unsavedFiles()).length > 0;
       }
       $('retry').hidden = true;
       status(uiText('Сохранено'));
@@ -73,7 +93,7 @@ function onChange(elements, state, files) {
   previousVersion = version;
   previousFiles = files;
   previousBackground = state.viewBackgroundColor;
-  if (baseline === undefined) { baseline = sceneJSON(); return; }
+  if (baseline === undefined) { baseline = sceneData(); return; }
   if (conflict) return;
   dirty = true;
   clearTimeout(timer);
@@ -220,6 +240,7 @@ async function start() {
   if (params.has('project')) $('tasks').href = '/?project=' + encodeURIComponent(params.get('project'));
   const {title, scene, revision:version} = await request('get');
   revision = version;
+  savedFiles = new Set(Object.keys(scene?.files || {}));
   $('problems').href = taskUrl('/problem-space.html');
   $('document-link').href = taskUrl('/design-docs.html');
   $('problems').hidden = $('document-link').hidden = false;
