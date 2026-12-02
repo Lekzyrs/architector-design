@@ -221,10 +221,11 @@
       const section = node('section', '', 'doc-section');
       section.id = 'doc-section-' + key;
       if (editable) {
-        const title = node('label', (index + 1) + '. ' + label);
+        // A heading lets screen readers jump between sections; the editor keeps it as its label.
+        const title = node('h2', (index + 1) + '. ' + label);
         title.id = 'label-' + key;
         const input = document.createElement('textarea');
-        input.id = title.htmlFor = 'section-' + key;
+        input.id = 'section-' + key;
         input.value = data[key] ?? '';
         input.addEventListener('input', changed);
         section.append(title);

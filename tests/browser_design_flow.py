@@ -241,7 +241,7 @@ def main():
                     # Design document: the outline follows filled sections.
                     page.goto(origin + '/design-docs.html?new=1')
                     expect(page.locator('#doc-outline a')).to_have_count(6)
-                    sections = page.locator('#sections .doc-section > label').all_text_contents()
+                    sections = page.locator('#sections .doc-section > h2').all_text_contents()
                     outline_names = page.locator('#doc-outline a').evaluate_all(
                         'links => links.map(link => link.firstChild.textContent)')
                     assert outline_names == [label.split('. ', 1)[1] for label in sections]

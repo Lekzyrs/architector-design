@@ -74,7 +74,7 @@
       if (editable) card.id = 'case-' + number;
       const search = document.createElement('section');
       search.className = 'case-search';
-      search.append(element('h4', uiText('Поиск аналогов')));
+      search.append(element('h3', uiText('Поиск аналогов')));
       for (const [key, label] of Object.entries(labels)) {
         if (!editable) {
           if (key === 'title') {

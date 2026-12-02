@@ -33,7 +33,7 @@ article p{white-space:pre-wrap}
 #options label{font-size:13px;font-weight:600;color:#536680}
 #options textarea{width:calc(100% + 18px);min-height:0;margin:2px -9px 12px;padding:6px 8px;border-color:transparent;background:transparent;font-size:15px;font-weight:400;color:#26324b;line-height:1.55;resize:none;field-sizing:content;scroll-margin-top:80px}
 #options textarea:placeholder-shown{border-color:#d7dfec;border-style:dashed}
-#options textarea::placeholder{color:#7a879c}
+#options textarea::placeholder{color:#5b6b84}
 #options textarea:hover{border-color:#d7dfec;background:#fbfcff}
 #options textarea:focus{border-color:#285bef;background:white}
 #options .case-title{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}
@@ -41,7 +41,7 @@ article p{white-space:pre-wrap}
 #options .case-title textarea{flex:1;width:auto;min-width:0;margin:0 -9px 0 0;font-size:18px;font-weight:650;line-height:1.35}
 
 .case-search{margin-top:8px;padding:14px 16px 6px;background:#f6f8fc;border:1px solid #e1e7f0;border-radius:10px}
-.case-search h4{margin:0 0 8px;font-size:15px}
+.case-search h3{margin:0 0 8px;font-size:15px}
 #options .case-search textarea{width:100%;margin:2px 0 12px;background:white;border-color:#e1e7f0;border-style:solid}
 #options .case-search textarea:focus{border-color:#285bef}
 .search-hint{margin:0 0 10px;color:#536680;font-size:13px}
