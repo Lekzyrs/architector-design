@@ -72,7 +72,9 @@ def append_text(db, owner, task, title, links, sections, body):
     # The document stores Markdown. Keep canvas punctuation and line breaks literal.
     escaped = re.sub(r'([\\`*_\[\]<>~|&#])', r'\\\1', text.strip())
     escaped = re.sub(r'^( *)([-+=]|\d+[.)])(?=\s|$)', lambda m: m[1] + m[2][:-1] + '\\' + m[2][-1], escaped, flags=re.M)
-    addition = '\n'.join(line + '  ' if line else '' for line in escaped.splitlines()).rstrip()
+    # The section editor drops Markdown hard breaks and joins the lines. A plain newline stays a line
+    # in the editor, after saving there and in the PDF.
+    addition = '\n'.join(line.rstrip() for line in escaped.splitlines())
     values = normalize_sections(sections) if sections else dict.fromkeys(SECTIONS, '')
     values[section] += ('\n\n' if values[section] else '') + addition
     encoded = json.dumps(values, ensure_ascii=False)

@@ -26,7 +26,7 @@ class BoardTest(unittest.TestCase):
             result = documents(hub, LOCAL_USER, {'id':task}, 'get')['document']
             self.assertEqual(result['revision'], 1)
             self.assertEqual(result['task_links']['tree_id'], tree)
-            self.assertEqual(result['sections']['validation'], 'Сколько пользователей?  \nОколо 500.  \n\nСрок запуска')
+            self.assertEqual(result['sections']['validation'], 'Сколько пользователей?\nОколо 500.\n\nСрок запуска')
 
     def test_batch_questions_are_atomic_and_repeatable(self):
         with tempfile.TemporaryDirectory() as folder:
