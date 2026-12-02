@@ -109,12 +109,18 @@ class Handler(BaseHTTPRequestHandler):
             self.json({'error': translate('Некорректный формат запроса.')}, 400)
 
 
+class Server(ThreadingHTTPServer):
+    # Before Python 3.15 the server waits for at most 5 connections. A page opens more at once,
+    # macOS resets the extra ones, and the page stays blank without the script it lost.
+    request_queue_size = 128
+
+
 def main(open_browser=False):
     parser = argparse.ArgumentParser(description='Запустить Архитектор Дизайн')
     parser.add_argument('--port', type=int, default=8771)
     parser.add_argument('--no-browser', action='store_true')
     args = parser.parse_args()
-    with ThreadingHTTPServer(('127.0.0.1', args.port), Handler) as server:
+    with Server(('127.0.0.1', args.port), Handler) as server:
         origin = f'http://127.0.0.1:{server.server_port}'
         print('Архитектор Дизайн — ' + origin, flush=True)
         if open_browser and not args.no_browser:
