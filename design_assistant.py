@@ -6,9 +6,10 @@ import task_context
 import tree_methods
 
 from block_contracts import ContractError
+from ai_connection import decode
 from codex_chat import standalone_answer
 from design_documents import SECTIONS, payload, sources
-from solution_spaces import decode, request as solution_request
+from solution_spaces import request as solution_request
 
 
 DRAFT_METHOD = """Помоги автору ML-дизайн-документа собрать черновик на русском языке.
