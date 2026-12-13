@@ -1,0 +1,20 @@
+{
+  "name": "architector-plugins",
+  "interface": {
+    "displayName": "Architector Design"
+  },
+  "plugins": [
+    {
+      "name": "architector-review",
+      "source": {
+        "source": "local",
+        "path": "./plugins/architector-review"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
