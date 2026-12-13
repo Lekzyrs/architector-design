@@ -71,6 +71,8 @@ Open the local MCP configuration and add `architector` under `mcpServers`. Repla
 
 Ask the agent “List my tasks in Architector.” Once that works, try “Open the subscription ranking task and compare the metrics section with the metric tree.” The agent uses `list_tasks` to find tasks and `get_task` to read saved stages.
 
+When saving a section through MCP, use `section_sources` to cite answer IDs, case positions and metric IDs from `get_task`. Pass the corresponding revisions in `source_versions`. Architector saves the structured snapshots and preserves references in sections omitted from the update.
+
 The MCP connection uses stdio, and the app stays on loopback. Your agent may send tool results to its model provider, and built-in AI tools use the provider configured in the app. Manage provider credentials and sign-in in **AI settings**.
 
 ## Export agent skills
