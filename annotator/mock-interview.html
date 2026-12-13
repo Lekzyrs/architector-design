@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Пробное ML-интервью Meta</title>
+  <link rel="stylesheet" href="/design-docs.css">
+  <link rel="stylesheet" href="/mock-interview.css">
+</head>
+<body>
+  <header class="interview-header">
+    <a href="/?view=mine">← К задачам</a>
+    <button id="ai-settings" type="button">Настройки AI</button>
+  </header>
+  <main id="interview">
+    <h1>Пробное ML-интервью Meta</h1>
+    <p id="interview-load" role="status">Загружаем интервью…</p>
+    <p id="interview-error" class="interview-error" role="alert" hidden></p>
+    <section id="interview-library" aria-labelledby="interview-bank-title" hidden>
+      <div class="interview-bank-heading">
+        <h2 id="interview-bank-title" tabindex="-1">Банк вопросов</h2>
+        <button id="interview-resume" type="button" hidden>Продолжить интервью</button>
+      </div>
+      <div class="interview-bank-materials">
+        <p id="interview-materials-path" class="muted" role="status"></p>
+        <button id="interview-folder-open" type="button" aria-haspopup="dialog">Выбрать папку</button>
+      </div>
+      <details id="interview-history" class="interview-card interview-history">
+        <summary>История интервью</summary>
+        <p id="interview-history-status" class="muted" role="status" hidden></p>
+        <ul id="interview-history-list" class="interview-questions"></ul>
+      </details>
+      <div class="interview-bank">
+        <section class="interview-card" aria-labelledby="interview-bank-title">
+          <div class="interview-bank-filters">
+            <label for="interview-search">Поиск вопросов</label>
+            <input id="interview-search" type="search" placeholder="Название или тема">
+            <label for="interview-category">Раздел банка</label>
+            <select id="interview-category"></select>
+          </div>
+          <p id="interview-count" class="muted" role="status"></p>
+          <ul id="interview-questions" class="interview-questions"></ul>
+        </section>
+        <section id="interview-preview" class="interview-card" aria-labelledby="interview-preview-title" hidden>
+          <h2 id="interview-preview-title"></h2>
+          <p id="interview-preview-prompt" class="interview-feedback-text" hidden></p>
+          <p id="interview-preview-materials" class="muted" hidden></p>
+          <form id="interview-start-form">
+            <label for="interview-followups">Вопросов от интервьюера на этап</label>
+            <select id="interview-followups"><option value="2">2</option><option value="3">3</option></select>
+            <p class="muted">При запуске Codex получит материалы выбранного вопроса.</p>
+            <button id="interview-start" class="primary" type="submit">Начать интервью</button>
+          </form>
+        </section>
+      </div>
+    </section>
+    <div id="interview-workspace" class="interview-layout" hidden>
+      <aside class="interview-sidebar">
+        <button id="interview-back" type="button">← К банку вопросов</button>
+        <nav aria-label="Этапы интервью">
+          <ol id="interview-stages"></ol>
+        </nav>
+      </aside>
+      <div class="interview-content">
+        <section class="interview-brief" aria-labelledby="interview-case-title">
+          <h2 id="interview-case-title"></h2>
+          <p id="interview-case-brief"></p>
+        </section>
+        <details id="interview-diagram" class="interview-card interview-diagram">
+          <summary>Диаграмма Mermaid</summary>
+          <form id="interview-diagram-form">
+            <p id="interview-diagram-note" class="muted">AI использует контекст интервью и черновик вашего ответа.</p>
+            <label for="interview-diagram-prompt">Что показать на диаграмме (необязательно)</label>
+            <textarea id="interview-diagram-prompt" rows="2" maxlength="6000" aria-describedby="interview-diagram-note" placeholder="Например, покажите, как обучение и инференс используют общие признаки."></textarea>
+            <div class="interview-actions">
+              <button id="interview-diagram-generate" type="submit">Создать с AI</button>
+              <p id="interview-diagram-status" class="muted" role="status"></p>
+            </div>
+            <p id="interview-diagram-error" class="interview-error" role="alert" hidden></p>
+          </form>
+          <label for="interview-diagram-source">Код Mermaid</label>
+          <textarea id="interview-diagram-source" rows="6" maxlength="12000" spellcheck="false" autocapitalize="off"></textarea>
+          <button id="interview-diagram-download" type="button" disabled>Скачать .md</button>
+          <p id="interview-diagram-storage-error" class="muted" role="status" hidden>Не удалось сохранить диаграмму в браузере.</p>
+        </details>
+        <section id="interview-stage" class="interview-card" aria-labelledby="interview-stage-title">
+          <h2 id="interview-stage-title" tabindex="-1"></h2>
+          <p id="interview-question" class="interview-stage-question"></p>
+          <p id="interview-clarification-note" class="muted" hidden>На этом этапе можно спрашивать интервьюера о том, что должна делать система, а также о данных, масштабе и ограничениях по задержке.</p>
+          <ol id="interview-turns" class="interview-turns" aria-label="Разговор с интервьюером"></ol>
+          <form id="interview-form">
+            <label id="interview-response-label" for="interview-response">Ваш ответ</label>
+            <textarea id="interview-response" required rows="4" placeholder="Введите решение как на интервью"></textarea>
+            <div id="interview-answer-voice">
+              <div id="interview-voice-controls">
+                <div class="interview-voice">
+                  <button id="interview-microphone" type="button" aria-pressed="false" aria-describedby="interview-voice-note">Микрофон</button>
+                  <span id="interview-voice-time" aria-hidden="true" hidden></span>
+                  <button id="interview-voice-retry" type="button" hidden>Повторить расшифровку</button>
+                  <p id="interview-voice-note" class="muted">После остановки запись расшифруется на этом компьютере. Проверьте черновик перед отправкой.</p>
+                </div>
+                <p id="interview-voice-status" class="muted" role="status"></p>
+              </div>
+            </div>
+            <div class="interview-actions">
+              <button id="interview-answer" class="primary" type="submit" value="answer">Отправить ответ</button>
+              <button id="interview-clarify" type="submit" value="clarify" hidden>Задать уточняющий вопрос</button>
+            </div>
+          </form>
+          <div id="interview-stage-actions" class="interview-actions" hidden>
+            <button id="interview-next" class="primary" type="button">Следующий этап</button>
+            <button id="interview-evaluate" class="primary" type="button">Запустить итоговую оценку</button>
+          </div>
+        </section>
+        <section id="interview-report" class="interview-card" aria-labelledby="interview-report-title" hidden>
+          <div class="interview-feedback-heading">
+            <h2 id="interview-report-title" tabindex="-1">Итоги интервью</h2>
+            <div class="interview-report-actions">
+              <p class="interview-score"><span>Баллы для практики</span> <strong id="interview-score"></strong></p>
+              <button id="interview-open-discussion" type="button">Обсудить с Codex</button>
+            </div>
+          </div>
+          <p id="interview-overall" class="interview-feedback-text"></p>
+          <details id="interview-highlights" class="interview-highlights">
+            <summary id="interview-highlights-title">Отметки и заметки</summary>
+            <p id="interview-highlights-empty" class="muted">Отмечайте пункты оценки или добавляйте заметки, чтобы вернуться к ним позже.</p>
+            <ul id="interview-highlights-list"></ul>
+          </details>
+          <p id="interview-highlight-status" class="visually-hidden" role="status"></p>
+          <h3>Что улучшить</h3>
+          <ol id="interview-priorities"></ol>
+          <div id="interview-results" class="interview-results"></div>
+          <details class="interview-report-transcript">
+            <summary>Текст интервью</summary>
+            <div id="interview-transcript"></div>
+          </details>
+        </section>
+        <section id="interview-discussion" class="interview-card" aria-labelledby="interview-discussion-title" hidden>
+          <h2 id="interview-discussion-title">Разбор с Codex</h2>
+          <p class="muted">Codex видит ваши ответы и оценку. Разговор сохраняется вместе с отчётом.</p>
+          <ol id="interview-discussion-turns" class="interview-turns" aria-label="Разговор об итогах интервью"></ol>
+          <form id="interview-discussion-form">
+            <label for="interview-discussion-question">Ваш вопрос к Codex</label>
+            <textarea id="interview-discussion-question" required rows="3" placeholder="Например, как улучшить мой ответ об оценке модели?"></textarea>
+            <div id="interview-discussion-voice"></div>
+            <div class="interview-actions">
+              <button id="interview-discussion-send" class="primary" type="submit">Спросить Codex</button>
+            </div>
+          </form>
+        </section>
+        <p id="interview-action-error" class="interview-error" role="alert" hidden></p>
+      </div>
+      <details class="interview-sources">
+        <summary>Источники для подготовки</summary>
+        <p>Справочник Meta описывает пять областей подготовки к 45-минутному интервью по проектированию ML-систем.</p>
+        <ul>
+          <li><a id="interview-source-guide" target="_blank" rel="noopener noreferrer">Справочник Meta по ML-интервью</a></li>
+          <li><a id="interview-source-operations" target="_blank" rel="noopener noreferrer">Пример развёртывания и мониторинга от Engineering at Meta</a></li>
+        </ul>
+      </details>
+    </div>
+    <p id="interview-status" class="interview-status" role="status" hidden></p>
+    <p id="interview-storage-error" class="muted" role="status" hidden>Не удалось сохранить черновик в этой вкладке.</p>
+  </main>
+  <dialog id="interview-folder-dialog" class="interview-folder-dialog" aria-labelledby="interview-folder-title">
+    <h2 id="interview-folder-title">Папка банка вопросов</h2>
+    <form id="interview-folder-path-form">
+      <label for="interview-folder-path">Путь к папке</label>
+      <div class="interview-folder-path-row">
+        <input id="interview-folder-path" type="text" required spellcheck="false" autocapitalize="off" autocomplete="off" autofocus>
+        <button id="interview-folder-go" type="submit">Перейти</button>
+      </div>
+    </form>
+    <button id="interview-folder-parent" type="button" disabled>На уровень выше</button>
+    <p id="interview-folder-status" class="muted" role="status"></p>
+    <ul id="interview-folder-list" class="interview-questions" aria-label="Папки"></ul>
+    <p id="interview-folder-error" class="interview-error" role="alert" hidden></p>
+    <div class="interview-actions">
+      <button id="interview-folder-use" class="primary" type="button" disabled>Использовать эту папку</button>
+      <button id="interview-folder-reset" type="button" hidden>Вернуть папку по умолчанию</button>
+      <button id="interview-folder-cancel" type="button">Отмена</button>
+    </div>
+  </dialog>
+  <dialog id="interview-note-dialog" class="interview-note-dialog" aria-labelledby="interview-note-title">
+    <h2 id="interview-note-title">Заметка</h2>
+    <p id="interview-note-criterion" class="muted"></p>
+    <form id="interview-note-form">
+      <label for="interview-note-text">Ваша заметка</label>
+      <textarea id="interview-note-text" rows="4" maxlength="2000" aria-describedby="interview-note-criterion" autofocus></textarea>
+      <p id="interview-note-error" class="interview-error" role="alert" hidden></p>
+      <div class="interview-actions">
+        <button id="interview-note-save" class="primary" type="submit">Сохранить заметку</button>
+        <button id="interview-note-cancel" type="button">Отмена</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="/locale-en.js"></script>
+  <script src="/locale.js"></script>
+  <script src="/ai-connection.js"></script>
+  <script src="/settings.js"></script>
+  <script src="/interview-voice.js"></script>
+  <script src="/mock-interview.js"></script>
+</body>
+</html>

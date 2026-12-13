@@ -10,8 +10,10 @@ import task_boards
 
 import codex_chat
 import design_documents
+import interview_sessions
 from localization import language, translate
 import metric_trees
+import mock_interview
 import problem_spaces
 import solution_spaces
 from block_contracts import ContractError
@@ -24,7 +26,8 @@ ASSETS['/'] = WEB / 'design-docs.html'
 # Board saves send new pictures in parts of up to 8 MB, a document figure is one PNG.
 MAX_BODY = 32 * 1024 * 1024
 ROUTES = {'design-documents': design_documents, 'problem-spaces': problem_spaces,
-          'task-boards': task_boards, 'solution-spaces': solution_spaces, 'metric-trees': metric_trees}
+          'task-boards': task_boards, 'solution-spaces': solution_spaces, 'metric-trees': metric_trees,
+          'mock-interview': mock_interview, 'interview-sessions': interview_sessions}
 
 
 class Handler(BaseHTTPRequestHandler):

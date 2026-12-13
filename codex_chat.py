@@ -200,7 +200,7 @@ inherit = "none"
                           'code': result['userCode'], 'expires_at': time.time() + 14 * 60}
         return self.status()
 
-    def answer(self, prompt, instructions):
+    def answer(self, prompt, instructions, *, images=()):
         while not self.events.empty():
             try: self.events.get_nowait()
             except queue.Empty: break
@@ -211,7 +211,9 @@ inherit = "none"
             'config': {'features.shell_tool': False, 'features.apps': False, 'features.plugins': False,
                        'features.multi_agent': False, 'features.view_image': False, 'web_search': 'disabled'}})['thread']['id']
         try:
-            self.rpc('turn/start', {'threadId': thread, 'input': [{'type': 'text', 'text': prompt}]})
+            inputs = [{'type': 'text', 'text': prompt}]
+            inputs.extend({'type': 'localImage', 'path': str(path)} for path in images)
+            self.rpc('turn/start', {'threadId': thread, 'input': inputs})
             text = ''
             while True:
                 try: event = self.events.get(timeout=1)
@@ -257,14 +259,16 @@ def codex_client(root):
         return CLIENTS[key]
 
 
-def client(root):
+def client(root, *, require_codex=False):
     settings = ai_connection.config(root)
+    if require_codex and settings['provider'] != 'codex':
+        fail('Выберите Codex в настройках AI для пробного интервью.', 409)
     if settings['provider'] == 'compatible': return ai_connection.Compatible(settings)
     if settings['provider'] == 'codex': return codex_client(root)
     fail('Сначала настройте свою модель в настройках AI.', 409)
 
 
-def standalone_answer(root, prompt, instructions):
+def standalone_answer(root, prompt, instructions, *, require_codex=False, images=()):
     """Use the configured connection without writing to a project conversation."""
     key = str(Path(root).resolve())
     with LOCK:
@@ -272,11 +276,13 @@ def standalone_answer(root, prompt, instructions):
     with account_lock:
         if key in JOBS:
             fail('Модель ещё готовит предыдущий ответ.', 409)
-        connection = client(root)
+        connection = client(root, require_codex=require_codex or bool(images))
         if not connection.status()['connected']:
             fail('Подключите модель в настройках AI.', 401)
         JOBS[key] = str(uuid.uuid4())
     try:
+        if images:
+            return connection.answer(prompt, instructions=instructions, images=images)
         return connection.answer(prompt, instructions=instructions)
     finally:
         with account_lock:
