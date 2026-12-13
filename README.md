@@ -22,6 +22,57 @@ From the task list, open **AI settings** to configure a compatible API or sign i
 
 For detailed examples, see the [user guide (in Russian)](GUIDE.md).
 
+## Local MCP
+
+Use the optional MCP server to work with the same tasks as the browser. It supports problem trees, solution cases, metric hierarchies, design documents, Excalidraw boards and editable Russian and English methodologies. Agents can read and edit saved content. The built-in AI tools return proposals for questions, cases, metrics, drafts and reviews, and can research similar solutions.
+
+### Install and start
+
+Run these commands from the project directory and keep the app running while you use MCP.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-mcp.txt
+python3 run_local.py --no-browser
+```
+
+On Windows, use `py` in place of `python3` and `.venv\Scripts\python.exe` in place of `.venv/bin/python`.
+
+### Connect Claude Code or Codex
+
+In a second terminal in the same project directory, run the command for your client.
+
+```sh
+claude mcp add --transport stdio architector -- \
+  "$PWD/.venv/bin/python" "$PWD/mcp_server.py"
+
+codex mcp add architector -- \
+  "$PWD/.venv/bin/python" "$PWD/mcp_server.py"
+```
+
+Use `claude mcp list` or `codex mcp get architector` to check registration, then start a new session. If the app runs on a different port, append `--port PORT` after `mcp_server.py` and use the same port number.
+
+### Connect Claude Desktop
+
+Open the local MCP configuration and add `architector` under `mcpServers`. Replace the example paths with the absolute paths on your machine, then restart Claude Desktop. [Claude Desktop configuration guide](https://modelcontextprotocol.io/docs/develop/connect-local-servers)
+
+```json
+{
+  "mcpServers": {
+    "architector": {
+      "command": "/path/to/architector-design/.venv/bin/python",
+      "args": ["/path/to/architector-design/mcp_server.py"]
+    }
+  }
+}
+```
+
+### Verify with a task
+
+Ask the agent “List my tasks in Architector.” Once that works, try “Open the subscription ranking task and compare the metrics section with the metric tree.” The agent uses `list_tasks` to find tasks and `get_task` to read saved stages.
+
+The MCP connection uses stdio, and the app stays on loopback. Your agent may send tool results to its model provider, and built-in AI tools use the provider configured in the app. Manage provider credentials and sign-in in **AI settings**.
+
 ## Migrating existing tasks
 
 Before creating your first task, run this command from your new checkout. Replace the example path with the location of your original Architector database.
