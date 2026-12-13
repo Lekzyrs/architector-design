@@ -90,6 +90,10 @@ def metric_context(hub, user, body):
     tree = metric_trees.request(hub, user, {'id': body['metric_tree_id']}, 'get')
     if type(body.get('metric_revision')) is not int or body['metric_revision'] != tree['revision']:
         raise ContractError('Иерархия метрик изменилась. Откройте сборку черновика заново.', 409)
+    return flatten_metric_tree(tree)
+
+
+def flatten_metric_tree(tree):
     nodes = []
     pending = [(0, node) for node in reversed(tree['metrics'])]
     while pending:

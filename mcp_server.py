@@ -8,8 +8,9 @@ from uuid import uuid4
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
-from pydantic import Field
+from pydantic import BaseModel, ConfigDict, Field
 
+from design_assistant import flatten_metric_tree, ids, metric_ref
 from design_documents import SECTIONS
 
 
@@ -20,6 +21,66 @@ READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 EDIT = ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False)
 ADD = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
 EXTERNAL = ToolAnnotations(readOnlyHint=True, openWorldHint=True)
+
+
+class SectionSources(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    answers: list[int] = Field(default_factory=list, description='IDs from get_task.solutions.source.answers')
+    cases: list[int] = Field(default_factory=list, description='One-based positions in get_task.solutions.saved.options')
+    metrics: list[int] = Field(default_factory=list, description='IDs from get_task.metric_sources. Use 0 for the root goal.')
+
+
+class SourceVersions(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    problem_revision: int | None = Field(default=None, description='get_task.solutions.source.revision')
+    case_version: int | None = Field(default=None, description='get_task.solutions.version')
+    metric_revision: int | None = Field(default=None, description='get_task.metrics.revision')
+
+
+def source_snapshots(api, links, selections, versions, language):
+    versions = versions or SourceVersions()
+    problem = metric = None
+    if any(pick and (pick.answers or pick.cases) for pick in selections.values()):
+        if not links.get('tree_id'):
+            raise ValueError('Link a problem tree before citing answers or cases.')
+        problem = api.post('solution-spaces', 'get', {'id': links['tree_id']}, language)
+        if versions.problem_revision != problem['source']['revision']:
+            raise ValueError('Problem revision is missing or changed. Read get_task and verify the source selection.')
+        if any(pick and pick.cases for pick in selections.values()) and versions.case_version != problem['version']:
+            raise ValueError('Case version is missing or changed. Read get_task and verify the selected cases.')
+    if any(pick and pick.metrics for pick in selections.values()):
+        if not links.get('metric_tree_id'):
+            raise ValueError('Link a metric tree before citing metrics.')
+        metric = flatten_metric_tree(api.post('metric-trees', 'get', {'id': links['metric_tree_id']}, language))
+        if versions.metric_revision != metric['revision']:
+            raise ValueError('Metric revision is missing or changed. Read get_task and verify the selected metrics.')
+
+    snapshots = {}
+    for section, pick in selections.items():
+        if pick is None:
+            continue
+        ref = {}
+        try:
+            if pick.answers or pick.cases:
+                source = problem['source']
+                answers = source['answers']
+                options = problem['saved']['options'] if problem['saved'] else []
+                selected_answers = ids(pick.answers, range(1, len(answers) + 1))
+                selected_cases = ids(pick.cases, range(1, len(options) + 1))
+                ref.update(tree_id=links['tree_id'], title=source['title'], revision=source['revision'],
+                           version=problem['version'], problem=source['problem'],
+                           answers=[answers[i - 1] for i in selected_answers],
+                           cases=[{'id': i, 'title': options[i - 1]['title']} for i in selected_cases])
+            if pick.metrics:
+                ref['metric_tree'] = metric_ref(metric, ids(pick.metrics, range(len(metric['metrics']) + 1)))
+        except ValueError:
+            raise ValueError(f'Invalid source IDs for {section}. Check get_task.') from None
+        if not ref:
+            raise ValueError(f'Choose a source for {section}, or pass null to clear its sources.')
+        snapshots[section] = ref
+    return snapshots
 
 
 class Workspace:
@@ -83,7 +144,7 @@ def build_server(port):
         task = api.task(task_id, language)
         scope = {'task_id': task_id}
         result = {'task': task, 'scope': scope, 'problem': None, 'solutions': None,
-                  'metrics': None, 'document': None}
+                  'metrics': None, 'metric_sources': [], 'document': None}
         if task.get('problem'):
             scope['task_tree_id'] = task['problem']['id']
             body = {**scope, 'id': task['problem']['id']}
@@ -92,6 +153,8 @@ def build_server(port):
         if task.get('metric'):
             scope['task_metric_tree_id'] = task['metric']['id']
             result['metrics'] = api.post('metric-trees', 'get', {**scope, 'id': task['metric']['id']}, language)
+            result['metric_sources'] = [{key: node[key] for key in ('id', 'name', 'parent')}
+                                        for node in flatten_metric_tree(result['metrics'])['metrics']]
         if 'id' in task:
             result['document'] = api.post('design-documents', 'get', {'id': task_id}, language)['document']
         return result
@@ -106,18 +169,26 @@ def build_server(port):
     @mcp.tool(annotations=EDIT)
     def save_document(task_id: str, revision: int, sections: dict[Section, str],
                       title: str | None = None, sources: dict | None = None,
-                      task_links: dict | None = None, language: Language = 'en') -> Payload:
-        """Save Markdown in the selected document sections. Use the current document revision, or 0 to create one.
+                      task_links: dict | None = None, language: Language = 'en',
+                      section_sources: dict[Section, SectionSources | None] | None = None,
+                      source_versions: SourceVersions | None = None) -> Payload:
+        """Save Markdown. Use the current document revision, or 0 to create one.
 
-        Omitted sections are preserved. When supplied, sources and task_links are complete replacements.
-        To apply a generated draft, put selected proposal texts in sections and merge their source objects into sources.
+        Cite saved material with section_sources, e.g. {"problem":{"answers":[1]},"metric_validation":{"metrics":[1]}}.
+        Supply source_versions from get_task. The server builds the source snapshots and preserves other sections' sources.
+        Null clears a section's sources. Use sources instead only for complete existing snapshots, e.g. from compose_document.
+        Omit task_links to preserve the task's current linked trees.
         """
+        if section_sources is not None and sources is not None:
+            raise ValueError('Use section_sources for selections or sources for full snapshots.')
         task = api.task(task_id, language)
+        current_sources = {}
         body = {'id': task_id, 'revision': revision}
         if 'id' in task:
             action = 'save'
             document = api.post('design-documents', 'get', {'id': task_id}, language)['document']
             current = document['sections']
+            current_sources = document['sources']
         else:
             action = 'create'
             current = dict.fromkeys(SECTIONS, '')
@@ -128,6 +199,14 @@ def build_server(port):
                 task_links = {key: task[kind]['id'] for key, kind in
                               [('tree_id', 'problem'), ('metric_tree_id', 'metric')] if task.get(kind)}
         body.update(title=task['title'] if title is None else title, sections=current | sections)
+        if section_sources is not None:
+            current_links = {key: task[kind]['id'] for key, kind in
+                             [('tree_id', 'problem'), ('metric_tree_id', 'metric')] if task.get(kind)}
+            if task_links is not None and any(task_links.get(key) != current_links.get(key)
+                                              for key in ('tree_id', 'metric_tree_id')):
+                raise ValueError('Save changes to linked trees before citing their sources.')
+            sources = {key: value for key, value in current_sources.items() if key not in section_sources}
+            sources.update(source_snapshots(api, current_links, section_sources, source_versions, language))
         if sources is not None:
             body['sources'] = sources
         if task_links is not None:

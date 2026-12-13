@@ -68,7 +68,15 @@ class LocalMCPTests(unittest.IsolatedAsyncioTestCase):
         preview = await self.tool('preview_board_text', body={**scope, 'labels': ['How many subscriptions?']})
         self.assertEqual(preview['text'], 'How many subscriptions?\nThree')
 
-        saved = await self.tool('save_document', task_id=task, revision=0, sections={'problem': 'Choose three'})
+        saved = await self.tool(
+            'save_document', task_id=task, revision=0, sections={'problem': 'Choose three'},
+            section_sources={'problem': {'answers': [1], 'cases': [1]}, 'metric_validation': {'metrics': [1]}},
+            source_versions={'problem_revision': 2, 'case_version': 1, 'metric_revision': 1},
+        )
+        sources = saved['document']['sources']
+        self.assertEqual(sources['problem']['answers'][0]['answer'], 'Three')
+        self.assertEqual(sources['problem']['cases'], [{'id': 1, 'title': case['title']}])
+        self.assertEqual(sources['metric_validation']['metric_tree']['nodes'][0]['path'], ['Revenue'])
         self.assertEqual(saved['document']['task_links'], {'tree_id': tree_id, 'metric_tree_id': metric_id})
         transfer = {**scope, 'id': str(uuid4()), 'section': 'validation', 'text': preview['text']}
         await self.tool('add_board_text', body=transfer)
@@ -79,6 +87,14 @@ class LocalMCPTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(latest['document']['sections']['validation'].count('Three'), 1)
         self.assertEqual(latest['document']['sections']['problem'], 'Choose three')
         self.assertEqual(latest['document']['revision'], saved['document']['revision'] + 1)
+        self.assertEqual(latest['document']['sources'], sources)
+        outdated_source = await self.client.call_tool('save_document', {
+            'task_id': task, 'revision': latest['document']['revision'], 'sections': {},
+            'section_sources': {'metric_validation': {'metrics': [1]}},
+            'source_versions': {'metric_revision': 2},
+        })
+        self.assertTrue(outdated_source.isError)
+        self.assertIn('Metric revision is missing or changed', outdated_source.content[0].text)
         stale = await self.client.call_tool('save_document', {'task_id': task, 'revision': 1,
                                                            'sections': {'problem': 'Stale change'}})
         self.assertTrue(stale.isError)
