@@ -73,6 +73,21 @@ Ask the agent “List my tasks in Architector.” Once that works, try “Open t
 
 The MCP connection uses stdio, and the app stays on loopback. Your agent may send tool results to its model provider, and built-in AI tools use the provider configured in the app. Manage provider credentials and sign-in in **AI settings**.
 
+## Export agent skills
+
+Export Architector's methodologies as six [Agent Skills](https://agentskills.io/specification) for problem discovery, solution cases, solution research, metrics, drafting and review.
+
+```sh
+python3 export_skills.py --language en
+python3 export_skills.py --language ru --saved --output my-architector-skills.zip
+```
+
+The first command exports the built-in English methodologies. Use `--saved` to export your current methodologies in the selected language. If your running app uses a custom `ARCHITECT_DESIGN_DATA_DIR`, set the same value for the export. The archive contains skill instructions and methodology text and reads only the methodology settings for a saved export.
+
+Extract the skill folders directly into your project's `.claude/skills/` for [Claude Code](https://code.claude.com/docs/en/skills) or `.agents/skills/` for [Codex](https://learn.chatgpt.com/docs/build-skills). Choose the Russian or English export before extracting because the folders use the same skill names in both languages.
+
+Try asking the agent to use `architector-review-design-doc` to check the metrics section of a design document. The skill can work from a document you provide. With [Local MCP](#local-mcp) connected, it can also compare the saved document with the task's current sources.
+
 ## Migrating existing tasks
 
 Before creating your first task, run this command from your new checkout. Replace the example path with the location of your original Architector database.
