@@ -1,7 +1,7 @@
 {
   "name": "architector-review",
-  "version": "0.1.0",
-  "description": "Review an existing ML design document and turn the main risks into actionable feedback.",
+  "version": "0.2.0",
+  "description": "Draft ML design documents from FigJam sketches and review finished design documents.",
   "author": {
     "name": "Architector Design"
   }

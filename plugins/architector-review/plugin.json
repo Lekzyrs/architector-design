@@ -1,14 +1,14 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "architector-review",
-  "version": "0.1.0",
-  "description": "Review an existing ML design document and turn the main risks into actionable feedback.",
+  "version": "0.2.0",
+  "description": "Draft ML design documents from FigJam sketches and review finished design documents.",
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "Architector Design Review",
-        "shortDescription": "Review ML design documents",
-        "longDescription": "Review an existing ML design document and turn the main risks into actionable feedback.",
+        "displayName": "Architector Design",
+        "shortDescription": "Draft and review ML designs",
+        "longDescription": "Draft ML design documents from FigJam sketches and review finished design documents.",
         "category": "Productivity",
         "defaultPrompt": "Review my ML design document and prioritize issues that could change the decision."
       }

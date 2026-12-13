@@ -22,7 +22,7 @@ From the task list, open **AI settings** to configure a compatible API or sign i
 
 For detailed examples, see the [user guide (in Russian)](GUIDE.md).
 
-## Design review plugin
+## Agent plugin
 
 Review an existing ML design document in Codex or Claude Code. The plugin works with pasted text or a document you share with the agent. It checks the problem and metrics, data and labels, design alternatives, validation and launch criteria. Findings include evidence from the document and a question or change that would resolve the issue. The agent replies in your language. This workflow runs entirely in the agent using the document you share.
 
@@ -35,7 +35,7 @@ codex plugin marketplace add "$PWD"
 codex plugin add architector-review@architector-plugins
 ```
 
-In the Codex desktop app, open **Plugins**, select the **Architector Design** marketplace, and install **Architector Design Review**.
+In the Codex desktop app, open **Plugins**, select the **Architector Design** marketplace, and install **Architector Design**.
 
 ### Claude Code
 
@@ -50,6 +50,14 @@ For a persistent installation, run `claude plugin marketplace add .` and then `c
 ### Review a document
 
 Share your document and ask “Review this ML design doc with Architector. Focus on mismatches between the primary metric and the experiment plan.” In Claude Code, you can invoke `/architector-review:review-design-doc` explicitly.
+
+## FigJam to ML design draft
+
+The `figjam-to-design-doc` skill reads a FigJam sketch through the official Figma MCP and turns it into a Markdown ML design draft. It records the board nodes and the definitions each section uses. The same skill can create a FigJam sketch when requested. Review the resulting document with `review-design-doc`.
+
+Connect Figma using its [official setup guide for Codex and Claude Code](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/). The remote server is `https://mcp.figma.com/mcp`. Figma prompts you to sign in and authorize the connection. For native canvas editing, install the official Figma plugin for your client, which includes the FigJam skills. If you already connected Figma, the Architector plugin uses that connection.
+
+Try the [subscription ranking sketch](examples/figjam-subscription-ranking.md). Give the Mermaid diagram to your agent and ask it to create a FigJam draft. Then ask it to use `figjam-to-design-doc` on the resulting link. The sketch is a fictional example with open questions and no measured results.
 
 ## Local MCP
 
