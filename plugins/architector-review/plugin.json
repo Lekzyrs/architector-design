@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "architector-review",
+  "version": "0.1.0",
+  "description": "Review an existing ML design document and turn the main risks into actionable feedback.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Architector Design Review",
+        "shortDescription": "Review ML design documents",
+        "longDescription": "Review an existing ML design document and turn the main risks into actionable feedback.",
+        "category": "Productivity",
+        "defaultPrompt": "Review my ML design document and prioritize issues that could change the decision."
+      }
+    }
+  },
+  "author": {
+    "name": "Architector Design"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "architector-plugins",
+  "owner": {
+    "name": "foyreet"
+  },
+  "plugins": [
+    {
+      "name": "architector-review",
+      "source": "./plugins/architector-review",
+      "description": "Review an existing ML design document and turn the main risks into actionable feedback."
+    }
+  ]
+}

@@ -22,6 +22,35 @@ From the task list, open **AI settings** to configure a compatible API or sign i
 
 For detailed examples, see the [user guide (in Russian)](GUIDE.md).
 
+## Design review plugin
+
+Review an existing ML design document in Codex or Claude Code. The plugin works with pasted text or a document you share with the agent. It checks the problem and metrics, data and labels, design alternatives, validation and launch criteria. Findings include evidence from the document and a question or change that would resolve the issue. The agent replies in your language. This workflow runs entirely in the agent using the document you share.
+
+### Codex
+
+From this repository, install the plugin from the local marketplace and start a new Codex session.
+
+```sh
+codex plugin marketplace add "$PWD"
+codex plugin add architector-review@architector-plugins
+```
+
+In the Codex desktop app, open **Plugins**, select the **Architector Design** marketplace, and install **Architector Design Review**.
+
+### Claude Code
+
+From this repository, start Claude Code with the plugin loaded for the session.
+
+```sh
+claude --plugin-dir ./plugins/architector-review
+```
+
+For a persistent installation, run `claude plugin marketplace add .` and then `claude plugin install architector-review@architector-plugins`.
+
+### Review a document
+
+Share your document and ask “Review this ML design doc with Architector. Focus on mismatches between the primary metric and the experiment plan.” In Claude Code, you can invoke `/architector-review:review-design-doc` explicitly.
+
 ## Local MCP
 
 Use the optional MCP server to work with the same tasks as the browser. It supports problem trees, solution cases, metric hierarchies, design documents, Excalidraw boards and editable Russian and English methodologies. Agents can read and edit saved content. The built-in AI tools return proposals for questions, cases, metrics, drafts and reviews, and can research similar solutions.

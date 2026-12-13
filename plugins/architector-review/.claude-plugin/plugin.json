@@ -1,0 +1,8 @@
+{
+  "name": "architector-review",
+  "version": "0.1.0",
+  "description": "Review an existing ML design document and turn the main risks into actionable feedback.",
+  "author": {
+    "name": "Architector Design"
+  }
+}
