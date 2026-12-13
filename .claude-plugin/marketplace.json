@@ -7,7 +7,7 @@
     {
       "name": "architector-review",
       "source": "./plugins/architector-review",
-      "description": "Review an existing ML design document and turn the main risks into actionable feedback."
+      "description": "Draft ML design documents from FigJam sketches and review finished design documents."
     }
   ]
 }
