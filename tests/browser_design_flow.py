@@ -144,6 +144,8 @@ def main():
                     tree = parse_qs(urlsplit(page.url).query)['id'][0]
                     page.locator('#tree-ai-settings').click()
                     expect(page.locator('#ai-setup')).to_be_visible()
+                    # A model is connected by API address only: the dialog offers no other way.
+                    expect(page.locator('#ai-setup select')).to_have_count(1)
                     service = page.locator('#ai-service')
                     expect(service).to_be_enabled()
                     service.select_option('Groq')
