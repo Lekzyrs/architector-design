@@ -19,7 +19,8 @@ MAX_PHOTO_BYTES = 5 * 1024 * 1024
 INDEX_FILES = {'readme.md', 'tags.md', 'sources.md', 'index.md'}
 LINK = re.compile(r'\]\((<[^>\n]+>|[^)\n]+)\)')
 HEADING = re.compile(r'^##\s+(.+)$', re.M)
-FOLDER_SETTINGS = 'workspace/interviews/materials.json'
+FOLDER_SETTINGS = 'workspace/interviews/settings/materials.json'
+PREVIOUS_FOLDER_SETTINGS = 'workspace/interviews/materials.json'
 INVALID_FOLDER = 'Выберите доступную папку с материалами интервью.'
 
 
@@ -74,11 +75,15 @@ def materials_root():
 
 
 def configured_folder(workspace):
-    try:
-        settings = ProjectStore(workspace).read(FOLDER_SETTINGS)
-    except ContractError as error:
-        if error.status != 404:
-            raise
+    store = ProjectStore(workspace)
+    for location in (FOLDER_SETTINGS, PREVIOUS_FOLDER_SETTINGS):
+        try:
+            settings = store.read(location)
+            break
+        except ContractError as error:
+            if error.status != 404:
+                raise
+    else:
         return None
     value = settings.get('path') if isinstance(settings, dict) else None
     return Path(value) if isinstance(value, str) and Path(value).is_absolute() else None
@@ -135,12 +140,16 @@ def files_under(directory, suffixes):
         return
     for folder, dirs, names in os.walk(directory):
         parent = Path(folder)
-        dirs[:] = sorted(name for name in dirs if not name.startswith('.') and not (parent / name).is_symlink())
+        dirs[:] = sorted(name for name in dirs if not name.startswith('.'))
         for name in sorted(names):
             path = parent / name
-            if (not name.startswith('.') and path.suffix.lower() in suffixes
-                    and not path.is_symlink() and path.is_file()):
-                yield path
+            if name.startswith('.') or path.suffix.lower() not in suffixes:
+                continue
+            try:
+                if not path.is_symlink() and path.is_file():
+                    yield path
+            except OSError:
+                continue
 
 
 def local_link(root, parent, value):
