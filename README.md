@@ -1,5 +1,7 @@
 # Architector Design
 
+[![Support this project on Boosty](https://img.shields.io/badge/Support_this_project-Boosty-FA5B28?style=flat&logo=githubsponsors&logoColor=EA4AAA)](https://boosty.to/foyreet)
+
 Architector Design is a local workspace for turning a problem into a design document. Name a task, explore the problem, compare possible solutions, define metrics, and assemble the document. Open any of the four stages directly from the task list. AI settings and editable guidelines are stored on your computer.
 
 AI features use your current input and saved material from the other stages of the same task. You can start at any stage. When generating solution cases or a draft, you can describe the task directly in the prompt. Suggestions are applied only after you select them.
@@ -172,3 +174,7 @@ Click **Download PDF** to save the current document with its formatted sections 
 **Review document** sends the current text, including unsaved edits, and the original metric definitions from accepted sections to the connected model. Each review question includes a quote from the relevant section and an explanation of why the question matters.
 
 For diagrams and experiment runs, see [Architector](https://github.com/foyreet/architector).
+
+## Support the project
+
+If Architector Design helps you plan ML systems, you can [support development on Boosty](https://boosty.to/foyreet/posts/f1de6276-b50c-47ee-bcf5-a60d94ef9fa0). Donations are optional.
