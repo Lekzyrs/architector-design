@@ -1,6 +1,6 @@
 # Architector Design
 
-[![Support this project on Boosty](https://img.shields.io/badge/Support_this_project-Boosty-FA5B28?style=flat&logo=githubsponsors&logoColor=EA4AAA)](https://boosty.to/foyreet)
+[![Support this project on Boosty](https://img.shields.io/badge/Support_this_project-Boosty-FA5B28?style=flat&logo=githubsponsors&logoColor=EA4AAA)](https://boosty.to/foyreet/donate)
 
 Architector Design is a local workspace for turning a problem into a design document. Name a task, explore the problem, compare possible solutions, define metrics, and assemble the document. Open any of the four stages directly from the task list. AI settings and editable guidelines are stored on your computer.
 
