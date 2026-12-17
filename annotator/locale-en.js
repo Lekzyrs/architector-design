@@ -1,4 +1,9 @@
 window.englishMessages = {
+  "← На главную": "← Home",
+  "Спроектируйте ML-систему от постановки задачи до готового дизайн-документа.": "Design an ML system from the initial problem to a complete design document.",
+  "Пройдите пробное интервью с AI и получите разбор ответов по пяти этапам.": "Practice with an AI interviewer and get feedback on all five stages.",
+  "Выбрать вопрос": "Choose a question",
+  "Открыть задачи": "Open tasks",
   "Пробное интервью Meta →": "Meta mock interview →",
   "Пробное ML-интервью Meta": "Meta ML system design mock interview",
   "Загружаем интервью…": "Loading interview…",

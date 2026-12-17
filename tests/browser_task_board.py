@@ -29,6 +29,7 @@ def main():
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto(server.origin)
+        page.locator('.product[href="/design-docs.html"]').click()
         page.locator('#create').click()
         page.locator('#task-name').fill('Интервью')
         page.locator('#submit-task').click()
@@ -187,6 +188,7 @@ def main():
         expect(page.get_by_role('button', name='Подпись к схеме', exact=True)).to_have_count(0)
         # Text keeps its lines in the chosen section, and the link opens that section in the editor.
         page.goto(server.origin)
+        page.locator('.product[href="/design-docs.html"]').click()
         page.locator('#create').click()
         page.locator('#task-name').fill('Текст в документ')
         page.locator('#submit-task').click()

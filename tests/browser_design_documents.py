@@ -25,6 +25,25 @@ def main():
             errors = []
             writes = []
             page.on('pageerror', lambda error: errors.append(str(error)))
+            page.goto(server.origin)
+            interview, studio = page.locator('.product').all()
+            expect(interview).to_contain_text('Mock Interview')
+            expect(studio).to_contain_text('Design Studio')
+            axis = 'x' if width == 1440 else 'y'
+            assert interview.bounding_box()[axis] < studio.bounding_box()[axis]
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            page.locator('#ai-settings').click()
+            expect(page.locator('#ai-setup')).to_be_visible()
+            page.keyboard.press('Escape')
+            interview.click()
+            expect(page.locator('#interview-library')).to_be_visible()
+            page.locator('header a[href="/"]').click()
+            studio.click()
+            expect(page.locator('#list')).to_be_visible()
+            page.locator('.workspace-home').click()
+            expect(interview).to_be_visible()
+            page.goto(server.origin + '/?view=mine')
+            expect(page.locator('#list')).to_be_visible()
             page.on('request', lambda request: writes.append(request.url) if request.url.endswith(('/design-documents/create', '/design-documents/save')) else None)
 
             def api(action, body=None):
@@ -323,6 +342,8 @@ def main():
             if languages == ['en-US']:
                 # An explicit choice outlives the browser preference.
                 page.locator('#ui-language').select_option('ru')
+                expect(page.get_by_text('Открыть задачи', exact=True)).to_be_visible()
+                page.get_by_role('link', name=re.compile('Design Studio')).click()
                 expect(page.get_by_role('heading', name='Задачи', exact=True)).to_be_visible()
                 page.reload()
                 expect(page.locator('html')).to_have_attribute('lang', 'ru')
