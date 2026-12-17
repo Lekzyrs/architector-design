@@ -3,7 +3,7 @@ import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 import webbrowser
 from zipfile import ZipFile
 import task_boards
@@ -22,7 +22,9 @@ from local_workspace import Community, LOCAL_USER
 WEB = Path(__file__).resolve().parent / 'annotator'
 TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css'}
 ASSETS = {'/' + p.relative_to(WEB).as_posix(): p for p in WEB.rglob('*') if p.suffix in TYPES}
-ASSETS['/'] = WEB / 'design-docs.html'
+ASSETS['/'] = WEB / 'home.html'
+# Bookmarks from before the workspace home used the root path for documents.
+DESIGN_PARAMS = {'view', 'project', 'id', 'doc', 'release', 'new', 'tree', 'metric', 'mode'}
 # Board saves send new pictures in parts of up to 8 MB, a document figure is one PNG.
 MAX_BODY = 32 * 1024 * 1024
 ROUTES = {'design-documents': design_documents, 'problem-spaces': problem_spaces,
@@ -66,7 +68,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         try:
             self.local()
-            path = urlsplit(self.path).path
+            url = urlsplit(self.path)
+            path = url.path
+            if path == '/' and DESIGN_PARAMS.intersection(parse_qs(url.query, keep_blank_values=True)):
+                path = '/design-docs.html'
             if path.startswith('/board-sdk/'):
                 name = path.removeprefix('/board-sdk/')
                 mime = {**TYPES, '.woff2':'font/woff2', '.txt':'text/plain'}.get(Path(name).suffix)

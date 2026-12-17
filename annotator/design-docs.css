@@ -207,11 +207,13 @@ main#editor>#doc-outline{grid-column:1;grid-row:2/span 40;align-self:start;posit
 #ai-setup label{display:grid;gap:.3rem;margin:.6rem 0}
 #ai-setup input,#ai-setup select{width:100%;min-height:44px;padding:.5rem}
 
-body:has(#list:not([hidden])) #back-schema{display:none}
+body:has(#list:not([hidden])) #back-schema,
+body:not(:has(#list:not([hidden]))) .workspace-home{display:none}
+.workspace-home{margin-right:auto;white-space:nowrap}
 header #ai-settings{margin-left:0}
 
 #ui-language {font:inherit; color:inherit; background:white; border:1px solid #bdc9df; border-radius:8px; min-height:40px; padding:4px 6px}
-body:not(:has(#list:not([hidden]))) #ui-language{display:none}
+body:has(#list[hidden]) #ui-language{display:none}
 
 #open-task-board,.task-row-actions>a{font:inherit;color:#214fb9;text-decoration:none;padding:6px 10px;white-space:nowrap}
 #open-task-board:hover,.task-row-actions>a:hover{text-decoration:underline}

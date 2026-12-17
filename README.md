@@ -18,15 +18,15 @@ cd architector-design
 python3 run_local.py
 ```
 
-On Windows, run `py run_local.py`. The app opens the [task list](http://127.0.0.1:8771/) in your browser. Use `--port` to change the port or `--no-browser` to skip opening the browser.
+On Windows, run `py run_local.py`. The app opens the [workspace home](http://127.0.0.1:8771/) in your browser. Choose **Mock Interview** to practice or **Design Studio** to open your tasks. Use `--port` to change the port or `--no-browser` to skip opening the browser.
 
-From the task list, open **AI settings** to configure a compatible API. You can edit everything manually without connecting a model.
+From the home page or task list, open **AI settings** to configure a compatible API. You can edit everything manually without connecting a model.
 
 For detailed examples, see the [user guide (in Russian)](GUIDE.md).
 
 ## ML system design interviews
 
-Open **Meta mock interview** from the task list. Choose a built-in case or select a folder with your own Markdown notes. Give each note a title and a `## Question` section. Choose two or three follow-up questions per stage. Work through five stages, then review the feedback and ask follow-up questions about your results.
+Open **Mock Interview** on the home page. Choose a built-in case or select a folder with your own Markdown notes. Give each note a title and a `## Question` section. Choose two or three follow-up questions per stage. Work through five stages, then review the feedback and ask follow-up questions about your results.
 
 Configure AI in **AI settings** before starting. The model receives your answers and, for a local case, its notes and up to four photos. Use a provider that supports image input for photo cases. Interview history lives in `data/workspace/interviews/sessions.sqlite3` by default. Diagram edits stay in the browser and can be downloaded as Markdown. For optional local voice transcription, set `ARCHITECT_INTERVIEW_WHISPER_BIN` and `ARCHITECT_INTERVIEW_WHISPER_MODEL` to the whisper.cpp executable and model paths.
 

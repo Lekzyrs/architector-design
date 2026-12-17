@@ -15,7 +15,7 @@ const uiLanguage = (() => {
   }
   document.documentElement.lang = language;
   const selector = document.getElementById('ui-language');
-  if (!selector) return language; // Only the task list offers the choice: an open task is not reloaded mid-edit.
+  if (!selector) return language; // Only the home page and task list offer the choice: an open task is not reloaded mid-edit.
   selector.value = language;
   selector.onchange = () => {
     const next = new URL(location.href);
