@@ -72,6 +72,7 @@ def main():
             page.locator('header a[href="/"]').click()
             studio.click()
             expect(page.locator('#list')).to_be_visible()
+            expect(page.locator('a[href="/mock-interview.html"]')).to_have_count(0)
             page.locator('.workspace-home').click()
             expect(interview).to_be_visible()
             page.goto(server.origin + '/?view=mine')
