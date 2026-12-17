@@ -68,6 +68,19 @@ class ConnectionTests(unittest.TestCase):
         return ai_connection.save(self.root, {'provider': 'compatible', 'model': model,
                                               'base_url': url or self.service.url, 'api_key': KEY})
 
+    def test_codex_switch_preserves_key_only_for_same_endpoint(self):
+        self.connect()
+        saved = ai_connection.save(self.root, {'provider': 'codex'})
+        self.assertNotIn('api_key', saved)
+        self.assertTrue(saved['has_key'])
+        self.assertEqual(saved['provider'], 'codex')
+        api = dict(provider='compatible', model='model-a', base_url=self.service.url, keep_key=True)
+        ai_connection.save(self.root, api)
+        self.assertEqual(ai_connection.config(self.root)['api_key'], KEY)
+        ai_connection.save(self.root, {'provider': 'codex'})
+        result = ai_connection.save(self.root, dict(api, base_url='https://example.org/v1'))
+        self.assertFalse(result['has_key'])
+
     def check(self):
         return codex_chat.request(self.root, LOCAL_USER, {}, 'test')
 

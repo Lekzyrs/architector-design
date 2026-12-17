@@ -20,7 +20,12 @@ python3 run_local.py
 
 On Windows, run `py run_local.py`. The app opens the [workspace home](http://127.0.0.1:8771/) in your browser. Choose **Mock Interview** to practice or **Design Studio** to open your tasks. Use `--port` to change the port or `--no-browser` to skip opening the browser.
 
-From the home page or task list, open **AI settings** to configure a compatible API. You can edit everything manually without connecting a model.
+Open **AI settings** on the home page, in Mock Interview or in Design Studio. Both tools use the same connection.
+
+- **ChatGPT account via Codex**. Install the Codex CLI if needed, click **Sign in with ChatGPT**, then open the sign-in link and enter the displayed code on the OpenAI page. Return and click **Check again** to confirm. Access depends on your account.
+- **Compatible API**. Enter the endpoint, model and API key if required. Switching to Codex keeps the saved API settings locally. The key is reused only for the same endpoint.
+
+You can edit documents manually without connecting a model.
 
 For detailed examples, see the [user guide (in Russian)](GUIDE.md).
 

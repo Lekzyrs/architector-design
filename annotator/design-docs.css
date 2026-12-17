@@ -206,6 +206,7 @@ main#editor>#doc-outline{grid-column:1;grid-row:2/span 40;align-self:start;posit
 #ai-setup .dialog-heading,#ai-setup .project-actions{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
 #ai-setup label{display:grid;gap:.3rem;margin:.6rem 0}
 #ai-setup input,#ai-setup select{width:100%;min-height:44px;padding:.5rem}
+#ai-setup code{overflow-wrap:anywhere}
 
 body:has(#list:not([hidden])) #back-schema,
 body:not(:has(#list:not([hidden]))) .workspace-home{display:none}
