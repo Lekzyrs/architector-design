@@ -223,5 +223,3 @@ body:has(#list[hidden]) #ui-language{display:none}
 .board-figure{margin:14px 0}
 .board-figure img{display:block;max-width:100%;max-height:520px;object-fit:contain}
 .board-figure button{margin-top:6px}
-.mock-interview-entry a{display:inline-flex;align-items:center;min-height:44px;font-weight:650}
-.mock-interview-entry a:hover{text-decoration:underline}
