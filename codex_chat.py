@@ -200,7 +200,7 @@ inherit = "none"
                           'code': result['userCode'], 'expires_at': time.time() + 14 * 60}
         return self.status()
 
-    def answer(self, prompt, instructions):
+    def answer(self, prompt, instructions, *, images=()):
         while not self.events.empty():
             try: self.events.get_nowait()
             except queue.Empty: break
@@ -211,7 +211,9 @@ inherit = "none"
             'config': {'features.shell_tool': False, 'features.apps': False, 'features.plugins': False,
                        'features.multi_agent': False, 'features.view_image': False, 'web_search': 'disabled'}})['thread']['id']
         try:
-            self.rpc('turn/start', {'threadId': thread, 'input': [{'type': 'text', 'text': prompt}]})
+            inputs = [{'type': 'text', 'text': prompt}]
+            inputs.extend({'type': 'localImage', 'path': str(path)} for path in images)
+            self.rpc('turn/start', {'threadId': thread, 'input': inputs})
             text = ''
             while True:
                 try: event = self.events.get(timeout=1)
@@ -264,7 +266,7 @@ def client(root):
     fail('Сначала настройте свою модель в настройках AI.', 409)
 
 
-def standalone_answer(root, prompt, instructions):
+def standalone_answer(root, prompt, instructions, *, images=()):
     """Use the configured connection without writing to a project conversation."""
     key = str(Path(root).resolve())
     with LOCK:
@@ -277,6 +279,8 @@ def standalone_answer(root, prompt, instructions):
             fail('Подключите модель в настройках AI.', 401)
         JOBS[key] = str(uuid.uuid4())
     try:
+        if images:
+            return connection.answer(prompt, instructions=instructions, images=images)
         return connection.answer(prompt, instructions=instructions)
     finally:
         with account_lock:

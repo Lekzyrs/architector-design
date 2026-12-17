@@ -1,4 +1,5 @@
 """User-selected AI endpoints. No default provider, shared credentials or automatic requests."""
+import base64
 import json
 import os
 import re
@@ -113,10 +114,20 @@ class Compatible:
         try: data = self.http('models', timeout=15).get('data')
         except bc.ContractError: return []
         return [m['id'].removeprefix('models/') for m in data if isinstance(m, dict) and isinstance(m.get('id'), str)] if isinstance(data, list) else []
-    def answer(self, prompt, instructions, timeout=None):
+    def answer(self, prompt, instructions, timeout=None, *, images=()):
+        content = prompt
+        if images:
+            content = [{'type': 'text', 'text': prompt}]
+            for path in images:
+                mime = {'.jpg': 'jpeg', '.jpeg': 'jpeg', '.png': 'png', '.webp': 'webp'}[path.suffix.lower()]
+                try:
+                    encoded = base64.b64encode(path.read_bytes()).decode('ascii')
+                except OSError:
+                    raise bc.ContractError('Не удалось прочитать фотографию вопроса.', 422) from None
+                content.append({'type': 'image_url', 'image_url': {'url': f'data:image/{mime};base64,{encoded}'}})
         result = self.http('chat/completions', {
             'model': self.value['model'], 'stream': False,
-            'messages': [{'role': 'system', 'content': instructions}, {'role': 'user', 'content': prompt}],
+            'messages': [{'role': 'system', 'content': instructions}, {'role': 'user', 'content': content}],
         }, timeout=timeout)
         try:
             choice = result['choices'][0]
