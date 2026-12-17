@@ -15,6 +15,38 @@ from design_server import DesignServer
 import serve
 
 
+def check_provider_switch(browser):
+    with DesignServer() as server, patch('codex_chat.shutil.which', return_value='/test/codex'), \
+            patch('codex_chat.codex_client') as client:
+        client.return_value.start_login.return_value = {
+            'connected': False, 'login': {'url': 'https://auth.openai.com/codex/device', 'code': 'TEST-CODE'}}
+        client.return_value.status.return_value = {'connected': True}
+        page = browser.new_page(locale='en-US', viewport={'width': 390, 'height': 844})
+        provider = page.locator('#ai-provider')
+        page.goto(server.origin)
+        page.click('#ai-settings')
+        expect(provider).to_be_enabled()
+        page.fill('#ai-base-url', 'https://example.org/v1')
+        page.fill('#ai-model-name', 'test-model')
+        page.fill('#ai-api-key', 'test-key')
+        page.click('#ai-save')
+        expect(page.locator('#ai-save')).to_be_enabled()
+        page.goto(server.origin + '/mock-interview.html')
+        page.click('#ai-settings')
+        provider.select_option('codex')
+        page.click('#ai-save')
+        expect(page.locator('#ai-setup-status')).to_contain_text('TEST-CODE')
+        page.click('#ai-codex-recheck')
+        expect(page.locator('#ai-setup-status')).to_have_text('Account connected.')
+        page.goto(server.origin + '/design-docs.html')
+        page.click('#ai-settings')
+        expect(provider).to_have_value('codex')
+        provider.select_option('compatible')
+        expect(page.locator('#ai-model-name')).to_have_value('test-model')
+        expect(page.locator('#ai-api-key')).to_have_value('')
+        page.close()
+
+
 def main():
     artifacts = Path(tempfile.mkdtemp(prefix='architector-document-tests-'))
     with patch.object(serve.Handler, 'log_message', lambda *args: None), DesignServer() as server, sync_playwright() as pw:
@@ -348,6 +380,7 @@ def main():
                 page.reload()
                 expect(page.locator('html')).to_have_attribute('lang', 'ru')
             context.close()
+        check_provider_switch(browser)
         browser.close()
     print('PASS: explicit saves, discard/cancel, draft recovery, export, failures, duplicate clicks, deletion, keyboard, 1440/390px')
     print('Screenshots:', artifacts)

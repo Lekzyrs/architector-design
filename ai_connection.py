@@ -25,6 +25,10 @@ def save(root, body):
     provider = body.get('provider')
     if provider not in ('none', 'codex', 'compatible'): raise bc.ContractError('Выберите способ подключения AI.')
     value = {'provider': provider}
+    if provider == 'codex':
+        # Switching providers keeps the previous endpoint's credentials local.
+        old = config(root)
+        value.update({field: old[field] for field in ('base_url', 'model', 'api_key') if field in old})
     if provider == 'compatible':
         base, model, key = body.get('base_url', ''), body.get('model', ''), body.get('api_key', '')
         if not all(isinstance(v, str) for v in (base, model, key)): raise bc.ContractError('Некорректные настройки модели.')
