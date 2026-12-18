@@ -33,7 +33,13 @@ For detailed examples, see the [user guide (in Russian)](GUIDE.md).
 
 Open **Mock Interview** on the home page. Choose a built-in case or select a folder with your own Markdown notes. Give each note a title and a `## Question` section. Choose two or three follow-up questions per stage. Work through five stages, then review the feedback and ask follow-up questions about your results.
 
-Configure AI in **AI settings** before starting. The model receives your answers and, for a local case, its notes and up to four photos. Use a provider that supports image input for photo cases. Interview history lives in `data/workspace/interviews/sessions.sqlite3` by default. Diagram edits stay in the browser and can be downloaded as Markdown. For optional local voice transcription, set `ARCHITECT_INTERVIEW_WHISPER_BIN` and `ARCHITECT_INTERVIEW_WHISPER_MODEL` to the whisper.cpp executable and model paths.
+Configure AI in **AI settings** before starting. The model receives your answers and, for a local case, its notes and up to four photos. Use a provider that supports image input for photo cases. Interview history lives in `data/workspace/interviews/sessions.sqlite3` by default. For optional local voice transcription, set `ARCHITECT_INTERVIEW_WHISPER_BIN` and `ARCHITECT_INTERVIEW_WHISPER_MODEL` to the whisper.cpp executable and model paths.
+
+### Solution architecture
+
+Open **Solution architecture** during an interview. Choose **Code** to paste or edit Mermaid and see a live preview, or use **Generate with AI** to draw from the interview and your draft. The preview runs locally using the bundled Mermaid library. Only AI generation sends the diagram and interview context to your configured model. Edits are saved per interview in the current browser.
+
+Zoom with **+** and **−**, drag the enlarged diagram, or use **Fit** and **Full screen**. Download the entire diagram as PNG or SVG, or keep the editable source as Markdown (MD). If rendering fails, the source remains editable and downloadable. Describe design decisions in your answers as the diagram is not included in interview scoring.
 
 ### Interview MCP
 

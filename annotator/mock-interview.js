@@ -76,6 +76,12 @@
     }
   }
 
+  function diagramName() {
+    const title = session.question.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 70).replace(/^-|-$/g, '');
+    return (title || 'interview') + '-diagram';
+  }
+  const refreshDiagram = window.createDiagramPreview(diagramName);
+
   function diagramKey(id) {
     return 'architect.interview-session.diagram.' + id;
   }
@@ -92,6 +98,7 @@
     }
     $('diagram-prompt').value = typeof saved?.prompt === 'string' ? saved.prompt : '';
     $('diagram-source').value = typeof saved?.mermaid === 'string' ? saved.mermaid : '';
+    refreshDiagram();
     $('diagram').open = Boolean($('diagram-prompt').value || $('diagram-source').value);
     $('diagram-status').textContent = '';
     $('diagram-error').hidden = true;
@@ -123,7 +130,8 @@
       const {mermaid} = await api('diagram', payload);
       $('diagram-source').value = mermaid;
       saveDiagram();
-      $('diagram-status').textContent = uiText('Код Mermaid готов.');
+      refreshDiagram();
+      $('diagram-status').textContent = '';
     } catch (error) {
       $('diagram-status').textContent = '';
       $('diagram-error').textContent = error.message;
@@ -140,10 +148,9 @@
     const fenceLength = (source.match(/`+/g) || []).reduce((length, run) => Math.max(length, run.length + 1), 3);
     const fence = '`'.repeat(fenceLength);
     const markdown = fence + 'mermaid\n' + source + '\n' + fence + '\n';
-    const title = session.question.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 70).replace(/^-|-$/g, '');
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([markdown], {type: 'text/markdown;charset=utf-8'}));
-    link.download = (title || 'interview') + '-diagram.md';
+    link.download = diagramName() + '.md';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
