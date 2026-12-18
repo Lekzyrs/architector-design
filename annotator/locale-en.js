@@ -107,7 +107,7 @@ window.englishMessages = {
   "Остановить и расшифровать": "Stop and transcribe",
   "После остановки запись расшифруется на этом компьютере. Проверьте черновик перед отправкой.": "When you stop, the recording is transcribed on this computer. Review the draft before sending.",
   "Запись с микрофона недоступна в этом браузере.": "Microphone recording is unavailable in this browser.",
-  "Локальный распознаватель речи ещё не установлен.": "Local speech recognition is not set up yet.",
+  "Для диктовки запустите python3 setup_voice.py в папке проекта и обновите страницу.": "To enable dictation, run python3 setup_voice.py in the project folder and reload this page.",
   "Запускаем микрофон…": "Starting microphone…",
   "Записываем ответ…": "Recording your response…",
   "Готовим запись…": "Preparing the recording…",

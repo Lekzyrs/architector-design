@@ -175,7 +175,7 @@ window.interviewDictation = ({button, retry, timer, note, status, transcribe, ad
     configure(config) {
       capability = config;
       note.textContent = uiText(!supported ? 'Запись с микрофона недоступна в этом браузере.'
-        : !capability?.available ? 'Локальный распознаватель речи ещё не установлен.'
+        : !capability?.available ? 'Для диктовки запустите python3 setup_voice.py в папке проекта и обновите страницу.'
           : 'После остановки запись расшифруется на этом компьютере. Проверьте черновик перед отправкой.');
       render();
     },
