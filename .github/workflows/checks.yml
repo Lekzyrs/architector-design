@@ -17,3 +17,4 @@ jobs:
       - run: python tests/browser_design_flow.py
       - run: python tests/browser_design_documents.py
       - run: python tests/browser_task_board.py
+      - run: python tests/browser_interview_diagram.py

@@ -558,3 +558,33 @@
     padding-block: 12px;
   }
 }
+
+#interview-diagram-panel { display:flex; flex-direction:column; gap:10px; min-width:0 }
+.diagram-toolbar,.diagram-tools,.diagram-switch { display:flex; align-items:center; gap:6px; flex-wrap:wrap }
+.diagram-toolbar { justify-content:space-between }
+.diagram-toolbar button { font-size:14px; min-height:38px; padding:6px 11px }
+.diagram-switch { background:#edf1f8; border-radius:10px; padding:3px; gap:0 }
+.diagram-switch button { border:0; background:transparent; min-height:34px; padding-inline:16px }
+.diagram-switch button[aria-pressed=true] { color:#214ed9; background:white; box-shadow:0 1px 4px #24345a20; font-weight:600 }
+#diagram-scale { min-width:52px; text-align:center; font-variant-numeric:tabular-nums }
+#diagram-minus,#diagram-plus { font-size:18px; line-height:1; min-width:38px }
+#diagram-canvas {
+  height:clamp(250px,36vh,430px); min-height:140px; position:relative;
+  overflow:hidden; border:1px solid #d7dfec; border-radius:12px;
+  background:radial-gradient(#dee5f2 1px,transparent 1px) center/18px 18px white;
+  display:grid; place-items:center;
+}
+#diagram-image { position:absolute; top:0; left:0; max-width:none; user-select:none; touch-action:none; cursor:grab; transform-origin:0 0 }
+#diagram-image:active { cursor:grabbing }
+#diagram-message { max-width:440px; padding:10px 18px; background:white; text-align:center; color:#576983 }
+#diagram-message.error,#diagram-export-error { color:#ab2032 }
+#diagram-full { width:100%; height:100%; max-width:none; max-height:none; margin:0; border:0; padding:clamp(12px,2vw,32px); color:inherit }
+#diagram-full #interview-diagram-panel { height:100% }
+#diagram-full #diagram-canvas { flex:1 0 150px }
+#diagram-full #interview-diagram-source { max-height:30vh }
+body:has(#diagram-full[open]) { overflow:hidden }
+@media(max-width:560px) {
+  .diagram-toolbar button { padding-inline:8px; min-height:42px }
+  .diagram-switch button { min-height:36px }
+  .diagram-tools { gap:4px }
+}

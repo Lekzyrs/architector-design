@@ -67,7 +67,7 @@
           <p id="interview-case-brief"></p>
         </section>
         <details id="interview-diagram" class="interview-card interview-diagram">
-          <summary>Диаграмма Mermaid</summary>
+          <summary>Архитектура решения</summary>
           <form id="interview-diagram-form">
             <p id="interview-diagram-note" class="muted">AI использует контекст интервью и черновик вашего ответа.</p>
             <label for="interview-diagram-prompt">Что показать на диаграмме (необязательно)</label>
@@ -78,9 +78,40 @@
             </div>
             <p id="interview-diagram-error" class="interview-error" role="alert" hidden></p>
           </form>
-          <label for="interview-diagram-source">Код Mermaid</label>
-          <textarea id="interview-diagram-source" rows="6" maxlength="12000" spellcheck="false" autocapitalize="off"></textarea>
-          <button id="interview-diagram-download" type="button" disabled>Скачать .md</button>
+          <div id="interview-diagram-slot">
+            <div id="interview-diagram-panel">
+              <div class="diagram-toolbar">
+                <div class="diagram-switch" role="group" aria-label="Вид диаграммы">
+                  <button type="button" id="diagram-view" aria-pressed="true">Схема</button>
+                  <button type="button" id="diagram-edit" aria-pressed="false">Код</button>
+                </div>
+                <button type="button" id="diagram-expand">На весь экран</button>
+              </div>
+              <div id="diagram-editor" hidden>
+                <label for="interview-diagram-source">Код Mermaid</label>
+                <textarea id="interview-diagram-source" rows="6" maxlength="12000" spellcheck="false" autocapitalize="off" placeholder="flowchart LR&#10;    A --> B"></textarea>
+              </div>
+              <div id="diagram-canvas">
+                <img id="diagram-image" alt="Архитектура решения" draggable="false" hidden>
+                <p role="status" id="diagram-message"></p>
+              </div>
+              <div class="diagram-toolbar">
+                <div class="diagram-tools">
+                  <button type="button" id="diagram-minus" aria-label="Уменьшить">−</button>
+                  <output id="diagram-scale">100%</output>
+                  <button type="button" id="diagram-plus" aria-label="Увеличить">+</button>
+                  <button type="button" id="diagram-fit">Вписать</button>
+                </div>
+                <div class="diagram-tools">
+                  <button type="button" id="diagram-png" aria-label="Скачать PNG">PNG</button>
+                  <button type="button" id="diagram-svg" aria-label="Скачать SVG">SVG</button>
+                  <button type="button" id="interview-diagram-download" aria-label="Скачать Markdown">MD</button>
+                </div>
+              </div>
+              <p id="diagram-export-error" role="alert" hidden></p>
+            </div>
+          </div>
+          <dialog id="diagram-full" aria-label="Архитектура решения"></dialog>
           <p id="interview-diagram-storage-error" class="muted" role="status" hidden>Не удалось сохранить диаграмму в браузере.</p>
         </details>
         <section id="interview-stage" class="interview-card" aria-labelledby="interview-stage-title">
@@ -199,6 +230,7 @@
   <script src="/ai-connection.js"></script>
   <script src="/settings.js"></script>
   <script src="/interview-voice.js"></script>
+  <script src="/diagram-preview.js"></script>
   <script src="/mock-interview.js"></script>
 </body>
 </html>
