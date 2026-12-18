@@ -33,7 +33,15 @@ For detailed examples, see the [user guide (in Russian)](GUIDE.md).
 
 Open **Mock Interview** on the home page. Choose a built-in case or select a folder with your own Markdown notes. Give each note a title and a `## Question` section. Choose two or three follow-up questions per stage. Work through five stages, then review the feedback and ask follow-up questions about your results.
 
-Configure AI in **AI settings** before starting. The model receives your answers and, for a local case, its notes and up to four photos. Use a provider that supports image input for photo cases. Interview history lives in `data/workspace/interviews/sessions.sqlite3` by default. For optional local voice transcription, set `ARCHITECT_INTERVIEW_WHISPER_BIN` and `ARCHITECT_INTERVIEW_WHISPER_MODEL` to the whisper.cpp executable and model paths.
+Configure AI in **AI settings** before starting. The model receives your answers and, for a local case, its notes and up to four photos. Use a provider that supports image input for photo cases. Interview history lives in `data/workspace/interviews/sessions.sqlite3` by default.
+
+### Optional microphone setup
+
+Run `python3 setup_voice.py` from the repository root on the machine running Architector, then reload Mock Interview. Use the same `ARCHITECT_DESIGN_DATA_DIR` as the server if configured.
+
+On macOS with Homebrew on PATH, setup installs `whisper-cpp` if needed. Otherwise install [whisper.cpp](https://github.com/ggml-org/whisper.cpp) first and put `whisper-cli` on PATH. Setup uses curl to download the multilingual Whisper base model (~60 MB) from Hugging Face and verifies its SHA-256 before saving it in `workspace/interviews/speech` under the data directory. Audio is transcribed locally. Check the draft before sending your answer to the interview model.
+
+To use your own installation, set `ARCHITECT_INTERVIEW_WHISPER_BIN` and `ARCHITECT_INTERVIEW_WHISPER_MODEL` to the whisper.cpp executable and model paths.
 
 ### Solution architecture
 
