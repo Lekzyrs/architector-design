@@ -4,6 +4,8 @@ from contextvars import ContextVar
 language = ContextVar("design_language", default="ru")
 
 _ENGLISH = {
+    "Установка уже идёт. Повторите попытку позже.": "Installation is already in progress. Try again later.",
+    "Не удалось установить распознавание речи. Проверьте интернет и требования в README.": "Could not install speech recognition. Check your connection and the requirements in the README.",
     "Выберите надписи на доске.": "Select text on the board.",
     "Запрос слишком большой.": "The request is too large.",
     "Выберите текст и раздел документа.": "Select text and a document section.",

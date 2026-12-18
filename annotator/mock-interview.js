@@ -187,6 +187,7 @@
   const voice = window.interviewDictation({
     button: $('microphone'), retry: $('voice-retry'), timer: $('voice-time'),
     note: $('voice-note'), status: $('voice-status'),
+    install: () => api('install-voice', {confirm: true}),
     transcribe: (audio, signal) => api('transcribe', {audio}, signal),
     addText(text) {
       const editor = $(session.report ? 'discussion-question' : 'response');

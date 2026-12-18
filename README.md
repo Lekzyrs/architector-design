@@ -37,9 +37,11 @@ Configure AI in **AI settings** before starting. The model receives your answers
 
 ### Optional microphone setup
 
-Run `python3 setup_voice.py` from the repository root on the machine running Architector, then reload Mock Interview. Use the same `ARCHITECT_DESIGN_DATA_DIR` as the server if configured.
+In Mock Interview, click **Microphone → Install**. You can keep typing during installation. When setup finishes, click **Microphone** again and allow browser access to start recording. Stop to transcribe locally, then review the draft before sending it. Canceling setup leaves text answers available.
 
-On macOS with Homebrew on PATH, setup installs `whisper-cpp` if needed. Otherwise install [whisper.cpp](https://github.com/ggml-org/whisper.cpp) first and put `whisper-cli` on PATH. Setup uses curl to download the multilingual Whisper base model (~60 MB) from Hugging Face and verifies its SHA-256 before saving it in `workspace/interviews/speech` under the data directory. Audio is transcribed locally. Check the draft before sending your answer to the interview model.
+Setup downloads a multilingual Whisper model (~60 MB) from Hugging Face using curl and verifies its SHA-256. If no `whisper-cli` is available, it also installs pywhispercpp and its dependencies from PyPI in an isolated environment. Files stay under `workspace/interviews/speech` in the server data directory. This requires internet for setup, Python 3.11+ with venv and pip, and compatible binary wheels. If wheels are unavailable, install [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and put `whisper-cli` on PATH.
+
+Alternatively, run `python3 setup_voice.py` from the project root with the server’s `ARCHITECT_DESIGN_DATA_DIR` setting and reload the page. On macOS the command-line installer prefers Homebrew when available.
 
 To use your own installation, set `ARCHITECT_INTERVIEW_WHISPER_BIN` and `ARCHITECT_INTERVIEW_WHISPER_MODEL` to the whisper.cpp executable and model paths.
 

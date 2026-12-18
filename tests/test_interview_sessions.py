@@ -457,3 +457,13 @@ class GuidedInterviewTest(unittest.TestCase):
         self.assertEqual(self.post('transcribe', {'audio': base64.b64encode(audio).decode()}),
                          {'text': 'A local transcript.'})
         self.assertEqual(self.post('history')['sessions'], [])
+
+    @patch('setup_voice.install')
+    def test_install_voice_requires_confirmation_and_accepts_no_paths(self, install):
+        for body in ({}, {'confirm': False}, {'confirm': True, 'path': '/tmp'}):
+            with self.assertRaises(HTTPError):
+                self.post('install-voice', body)
+        install.assert_not_called()
+        install.return_value = {'available': True}
+        self.assertTrue(self.post('install-voice', {'confirm': True})['available'])
+        install.assert_called_once_with(self.server.root)

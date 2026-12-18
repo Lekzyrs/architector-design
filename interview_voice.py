@@ -34,9 +34,28 @@ def equipment(root):
     return executable, model
 
 
+def engine_python(directory):
+    return directory / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
+
+
+def engine_path(root):
+    return ProjectStore(root).path('workspace/interviews/speech/engine-v1')
+
+
+def local_python(root):
+    directory = engine_path(root)
+    python = engine_python(directory)
+    if not os.environ.get('ARCHITECT_INTERVIEW_WHISPER_BIN') and (directory / 'ready').is_file() and python.is_file():
+        return python
+
+
+def worker(python, model):
+    return [str(python), '-I', str(Path(__file__).with_name('voice_worker.py')), str(model.resolve())]
+
+
 def capability(root):
     executable, model = equipment(root)
-    return {'available': bool(executable and model.is_file()), 'sample_rate': SAMPLE_RATE, 'max_seconds': MAX_SECONDS}
+    return {'available': bool((executable or local_python(root)) and model.is_file()), 'sample_rate': SAMPLE_RATE, 'max_seconds': MAX_SECONDS}
 
 
 def transcribe(root, body):
@@ -53,7 +72,8 @@ def transcribe(root, body):
         raise ContractError(EMPTY, 422)
 
     executable, model = equipment(root)
-    if not executable or not model.is_file():
+    python = None if executable else local_python(root)
+    if not (executable or python) or not model.is_file():
         raise ContractError(UNAVAILABLE, 503)
     if not LOCK.acquire(blocking=False):
         raise ContractError('Локальная диктовка ещё обрабатывает предыдущую запись.', 409)
@@ -65,10 +85,12 @@ def transcribe(root, body):
                 recording.setparams((1, 2, SAMPLE_RATE, 0, 'NONE', 'not compressed'))
                 recording.writeframes(audio)
 
-            result = subprocess.run([executable, '-m', str(model), '-f', str(file), '-l', 'auto',
-                                     '-t', str(min(6, os.cpu_count() or 1)), '-nt', '-np',
-                                     '-otxt', '-of', str(output)],
-                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+            if python:
+                command = worker(python, model) + [str(file), str(output.with_suffix('.txt'))]
+            else:
+                command = [executable, '-m', str(model), '-f', str(file), '-l', 'auto',
+                           '-t', str(min(6, os.cpu_count() or 1)), '-nt', '-np', '-otxt', '-of', str(output)]
+            result = subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
             if result.returncode != 0:
                 raise ContractError(FAILED, 502)
             text = ' '.join(output.with_suffix('.txt').read_text(encoding='utf-8').split())
