@@ -1,16 +1,20 @@
 'use strict';
 
-window.interviewDictation = ({button, retry, timer, note, status, transcribe, addText, changed}) => {
+window.interviewDictation = ({button, retry, timer, note, status, install, transcribe, addText, changed}) => {
   const OfflineAudio = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const supported = Boolean(navigator.mediaDevices?.getUserMedia && window.MediaRecorder && OfflineAudio);
   let capability = null;
   let attempt = null;
   let retryAudio = null;
   let blocked = false;
+  let installing = false;
+  const dialog = document.getElementById('voice-setup');
+  const error = document.getElementById('voice-setup-error');
+  const confirm = document.getElementById('voice-install');
 
   function render() {
     const recording = attempt?.phase === 'recording';
-    button.disabled = !supported || !capability?.available || blocked || Boolean(attempt && !recording);
+    button.disabled = !supported || !capability || installing || blocked || Boolean(attempt && !recording);
     button.setAttribute('aria-pressed', String(recording));
     button.textContent = uiText(recording ? 'Остановить и расшифровать' : 'Микрофон');
     retry.hidden = !retryAudio;
@@ -147,8 +151,41 @@ window.interviewDictation = ({button, retry, timer, note, status, transcribe, ad
     }
   }
 
+  function configure(config) {
+    capability = config;
+    note.textContent = uiText(!supported ? 'Запись с микрофона недоступна в этом браузере.'
+      : installing ? 'Устанавливаем распознавание речи… Можно продолжать печатать.'
+      : !config?.available ? 'Нажмите «Микрофон», чтобы установить распознавание речи.'
+      : 'После остановки запись расшифруется на этом компьютере. Проверьте черновик перед отправкой.');
+    render();
+  }
+
+  document.getElementById('voice-cancel').onclick = () => dialog.close();
+  confirm.onclick = async () => {
+    if (installing) return;
+    installing = true;
+    dialog.close();
+    error.hidden = true;
+    status.textContent = '';
+    configure(capability);
+    try {
+      const result = await install();
+      if (!result.available) throw new Error();
+      capability = result;
+      status.textContent = uiText('Готово. Нажмите «Микрофон», чтобы начать запись.');
+    } catch (failure) {
+      error.textContent = failure.status ? failure.message : uiText('Проверьте подключение и повторите установку.');
+      error.hidden = false;
+      status.textContent = error.textContent;
+    } finally {
+      installing = false;
+      configure(capability);
+    }
+  };
+
   button.onclick = () => {
     if (attempt?.phase === 'recording') stop(attempt);
+    else if (!button.disabled && !capability.available) dialog.showModal();
     else if (!button.disabled) start();
   };
   retry.onclick = () => {
@@ -172,13 +209,7 @@ window.interviewDictation = ({button, retry, timer, note, status, transcribe, ad
   render();
   return {
     active: () => Boolean(attempt),
-    configure(config) {
-      capability = config;
-      note.textContent = uiText(!supported ? 'Запись с микрофона недоступна в этом браузере.'
-        : !capability?.available ? 'Для диктовки запустите python3 setup_voice.py в папке проекта и обновите страницу.'
-          : 'После остановки запись расшифруется на этом компьютере. Проверьте черновик перед отправкой.');
-      render();
-    },
+    configure,
     setDisabled(disabled) {
       blocked = disabled;
       render();

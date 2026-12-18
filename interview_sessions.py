@@ -9,6 +9,7 @@ from block_contracts import ContractError
 from codex_chat import standalone_answer
 import interview_materials
 import interview_voice
+import setup_voice
 from interview_store import InterviewStore
 from localization import language
 from mock_interview import MAX_RESPONSE_CHARS, SCENARIOS, STAGES, feedback_text, stage_feedback
@@ -357,6 +358,8 @@ def request(hub, _user, body, action):
         return library(hub.root, interview_materials.set_folder(hub.root, body['path']))
     if action == 'history':
         return {'sessions': InterviewStore(hub.root).history()}
+    if action == 'install-voice' and body == {'confirm': True}:
+        return setup_voice.install(hub.root)
     if action == 'transcribe':
         return interview_voice.transcribe(hub.root, body)
     if action not in ('start', 'get', 'clarify', 'answer', 'next', 'review', 'discuss', 'diagram', 'highlight'):

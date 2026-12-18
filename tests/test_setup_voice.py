@@ -47,3 +47,38 @@ class VoiceSetupTests(unittest.TestCase):
             setup_voice.setup(self.model.parent)
             run.assert_called_once_with(['brew', 'install', 'whisper-cpp'], check=True)
             install.assert_called_once_with(self.model)
+
+    @patch.dict('os.environ', {}, clear=True)
+    @patch('interview_voice.shutil.which', return_value=None)
+    def test_in_app_setup_reuses_engine_without_homebrew(self, which):
+        root = self.model.parent.parent
+        model = setup_voice.equipment(root)[1]
+        model.parent.mkdir(parents=True)
+        model.touch()
+        self.enterContext(patch('setup_voice.MODEL_SHA256', hashlib.sha256(b'').hexdigest()))
+
+        def simulate(command, **kwargs):
+            if 'venv' in command:
+                python = setup_voice.engine_python(Path(command[-1]))
+                python.parent.mkdir(parents=True)
+                python.touch()
+
+        with patch('setup_voice.subprocess.run', side_effect=simulate) as run:
+            self.assertTrue(setup_voice.install(root)['available'])
+            self.assertTrue(setup_voice.install(root)['available'])
+            self.assertEqual(run.call_count, 3)
+            self.assertIn('venv', run.call_args_list[0].args[0])
+            self.assertIn('--only-binary=:all:', run.call_args_list[1].args[0])
+
+    @patch.dict('os.environ', {}, clear=True)
+    @patch('setup_voice.equipment')
+    @patch('setup_voice.install_model')
+    def test_failed_install_can_retry(self, download, equipment):
+        root = self.model.parent.parent
+        equipment.return_value = (None, self.model)
+        with patch('setup_voice.subprocess.run', side_effect=OSError('failed')):
+            with self.assertRaises(setup_voice.ContractError) as failure:
+                setup_voice.install(root)
+        self.assertEqual(failure.exception.status, 503)
+        self.assertFalse(setup_voice.engine_path(root).exists())
+        self.assertFalse(setup_voice.INSTALL_LOCK.locked())

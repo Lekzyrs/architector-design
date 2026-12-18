@@ -470,6 +470,7 @@
   white-space: pre-wrap;
 }
 
+#voice-setup,
 .interview-note-dialog,
 .interview-folder-dialog {
   width: min(520px, calc(100vw - 24px));
@@ -588,3 +589,6 @@ body:has(#diagram-full[open]) { overflow:hidden }
   .diagram-switch button { min-height:36px }
   .diagram-tools { gap:4px }
 }
+
+#voice-setup p { line-height: 1.5; margin: 16px 0; }
+#voice-setup .interview-actions { justify-content: flex-end; }

@@ -193,6 +193,15 @@
     <p id="interview-status" class="interview-status" role="status" hidden></p>
     <p id="interview-storage-error" class="muted" role="status" hidden>Не удалось сохранить черновик в этой вкладке.</p>
   </main>
+  <dialog id="voice-setup" aria-labelledby="voice-setup-title" aria-describedby="voice-setup-description">
+    <h2 id="voice-setup-title">Установить распознавание речи?</h2>
+    <p id="voice-setup-description">Один раз скачаем модель Whisper (около 60 МБ) и при необходимости сам распознаватель. Записи обрабатываются на этом компьютере.</p>
+    <p id="voice-setup-error" class="interview-error" role="alert" hidden></p>
+    <div class="interview-actions">
+      <button id="voice-cancel" type="button" autofocus>Отмена</button>
+      <button id="voice-install" type="button" class="primary">Установить</button>
+    </div>
+  </dialog>
   <dialog id="interview-folder-dialog" class="interview-folder-dialog" aria-labelledby="interview-folder-title">
     <h2 id="interview-folder-title">Папка банка вопросов</h2>
     <form id="interview-folder-path-form">

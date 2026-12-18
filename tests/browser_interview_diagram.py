@@ -1,4 +1,4 @@
-"""Exercise real local Mermaid rendering with a simulated interview model."""
+"""Exercise dictation setup and local Mermaid rendering with a simulated interview model."""
 import os
 from pathlib import Path
 import sys
@@ -18,6 +18,28 @@ def model(root, instructions, payload, **kwargs):
     return {'mermaid': 'flowchart LR\n A[Пользователь] --> B[CatBoost] --> C[Топ-3 подписки]'}
 
 
+def check_voice_setup(page, lang):
+    page.fill('#interview-response', 'Draft')
+    mic = page.locator('#interview-microphone')
+    dialog = page.locator('#voice-setup')
+    with patch('setup_voice.install', side_effect=[serve.ContractError('offline', 503),
+                                                  {'available': True, 'max_seconds': 300}]) as install:
+        mic.click()
+        expect(dialog).to_be_visible()
+        expect(page.locator('#voice-install')).to_have_text('Install' if lang == 'en' else 'Установить')
+        page.click('#voice-cancel')
+        install.assert_not_called()
+        mic.click()
+        page.click('#voice-install')
+        expect(page.locator('#interview-voice-status')).to_have_text('offline')
+        mic.click()
+        page.click('#voice-install')
+        expect(page.locator('#interview-voice-status')).to_contain_text('Ready' if lang == 'en' else 'Готово')
+        expect(mic).to_be_enabled()
+        expect(page.locator('#interview-response')).to_have_value('Draft')
+        assert install.call_count == 2
+
+
 def main():
     with patch.object(serve.Handler, 'log_message', lambda *args: None), DesignServer() as server, \
             patch('interview_materials.bank', return_value=[]), patch('interview_sessions.call', side_effect=model), \
@@ -32,6 +54,7 @@ def main():
             page.goto(f'{server.origin}/mock-interview.html?lang={lang}')
             page.locator('#interview-questions button').first.click()
             page.click('#interview-start')
+            check_voice_setup(page, lang)
             page.click('#interview-diagram summary')
             page.click('#interview-diagram-generate')
             image = page.locator('#diagram-image')
